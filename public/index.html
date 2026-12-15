@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Purr-fect Brawl | Multiplayer Pixel Cat RPG</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; overflow: hidden; background: #0f172a; color: #f8fafc;
+      font-family: 'Press Start 2P', monospace; font-size: 11px;
+    }
+    canvas { display: block; image-rendering: pixelated; cursor: crosshair; }
+
+    /* Login Overlay */
+    #loginModal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.94);
+      display: flex; align-items: center; justify-content: center; z-index: 50;
+    }
+    .panel {
+      background: #1e293b; border: 4px solid #f59e0b; padding: 24px;
+      width: 420px; max-width: 92vw; box-shadow: 0 12px 0 #090d16;
+    }
+    .panel h1 { color: #fbbf24; font-size: 16px; margin: 0 0 16px; text-align: center; line-height: 1.5; }
+    input, select, button {
+      font-family: 'Press Start 2P', monospace; font-size: 10px;
+      padding: 10px; border: 3px solid #475569; background: #0f172a; color: #fff; width: 100%;
+    }
+    button {
+      background: #f59e0b; color: #0f172a; border-color: #fde68a; cursor: pointer;
+    }
+    button:hover { background: #fbbf24; }
+    button:disabled { background: #334155; color: #64748b; border-color: #475569; cursor: not-allowed; }
+    .row { margin-bottom: 12px; }
+    label { display: block; margin-bottom: 6px; color: #94a3b8; font-size: 9px; }
+
+    /* HUD */
+    #hudTop {
+      position: fixed; top: 12px; left: 12px; display: flex; gap: 10px; flex-wrap: wrap; z-index: 10;
+    }
+    .statBox {
+      background: rgba(15, 23, 42, 0.88); border: 3px solid #334155; padding: 8px 12px;
+    }
+    #hudRight {
+      position: fixed; top: 12px; right: 12px; width: 250px;
+      background: rgba(15, 23, 42, 0.9); border: 3px solid #334155; padding: 10px; z-index: 10;
+    }
+    .upgBtn { margin-top: 6px; text-align: left; font-size: 8px; padding: 7px; line-height: 1.4; }
+    #chatBox {
+      position: fixed; bottom: 12px; left: 12px; width: 310px;
+      background: rgba(15, 23, 42, 0.85); border: 3px solid #334155; padding: 8px; z-index: 10;
+    }
+    #chatLog { height: 85px; overflow-y: auto; font-size: 8px; line-height: 1.5; margin-bottom: 6px; color: #cbd5e1; }
+    #banner {
+      position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
+      background: #16a34a; border: 3px solid #bbf7d0; padding: 10px 16px;
+      display: none; z-index: 30; font-size: 10px;
+    }
+    #controlsHint {
+      position: fixed; bottom: 12px; right: 12px; background: rgba(15, 23, 42, 0.85);
+      border: 3px solid #334155; padding: 8px 12px; font-size: 8px; line-height: 1.6; color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+<div id="loginModal">
+  <div class="panel">
+    <h1>🐱 PURR-FECT BRAWL<br><span style="font-size:9px;color:#38bdf8;">COMPETITIVE CAT RPG</span></h1>
+    <div class="row">
+      <label>CAT NAME</label>
+      <input id="nameInput" maxlength="14" placeholder="Whiskers" />
+    </div>
+    <div class="row">
+      <label>CHOOSE CLASS</label>
+      <select id="classSelect">
+        <option value="tabby">Ninja Tabby (Fast + Rapid Hairballs)</option>
+        <option value="chonk">Tank Chonk (High HP + Heavy Hits)</option>
+        <option value="calico">Mystic Calico (Q = AoE Party Heal)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>IRL FRIEND PARTY CODE (OPTIONAL)</label>
+      <input id="partyInput" maxlength="6" placeholder="e.g. MEOW (Same code = No Friendly Fire)" />
+    </div>
+    <button id="playBtn">ENTER WORLD</button>
+    <div style="margin-top:12px;font-size:8px;color:#64748b;line-height:1.5;">
+      Cloud Save Token is auto-stored in your browser.
+    </div>
+  </div>
+</div>
+
+<div id="hudTop">
+  <div class="statBox" style="border-color:#f59e0b;">🐟 PURRS: <span id="purrsVal">0</span> (<span id="ppsVal">0</span>/s)</div>
+  <div class="statBox" style="border-color:#eab308;">🧶 GOLDEN YARN: <span id="yarnVal">0</span></div>
+  <div class="statBox">
+    PARTY: <input id="partyHud" maxlength="6" style="width:75px;padding:4px;font-size:9px;" />
+  </div>
+  <button id="pvpBtn" style="width:auto;padding:8px 12px;">☮️ PEACEFUL</button>
+</div>
+
+<div id="hudRight">
+  <div style="color:#fbbf24;margin-bottom:6px;font-size:9px;">⚡ SHRINE & COMBAT UPGRADES</div>
+  <button class="upgBtn" id="upgShrine">🏛️ Idle Shrine Lv.<span id="lvlShrine">1</span><br>Cost: <span id="costShrine">15</span> Purrs</button>
+  <button class="upgBtn" id="upgDmg">⚔️ Sharp Claws Lv.<span id="lvlDmg">0</span><br>Cost: <span id="costDmg">25</span> Purrs</button>
+  <button class="upgBtn" id="upgHp">❤️ Nine-Life Padding Lv.<span id="lvlHp">0</span><br>Cost: <span id="costHp">25</span> Purrs</button>
+  <button class="upgBtn" id="upgSpeed">💨 Zoomies Paws Lv.<span id="lvlSpeed">0</span><br>Cost: <span id="costSpeed">40</span> Purrs</button>
+  <hr style="border-color:#334155;margin:10px 0;">
+  <button class="upgBtn" id="prestigeBtn" style="background:#7c3aed;color:#fff;border-color:#c4b5fd;">
+    ✨ 9 LIVES PRESTIGE<br><span style="font-size:7px;">Req: 2,500 Lifetime Purrs (+25%/Yarn)</span>
+  </button>
+</div>
+
+<div id="banner"></div>
+
+<div id="chatBox">
+  <div id="chatLog"></div>
+  <input id="chatInput" maxlength="80" placeholder="Press Enter to meow..." />
+</div>
+
+<div id="controlsHint">
+  <b>WASD</b>: Move | <b>CLICK</b>: Shoot<br>
+  <b>SPACE</b>: Zoomies Dash (Invincible)<br>
+  <b>Q</b>: Class Special (Heal / Nova)
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

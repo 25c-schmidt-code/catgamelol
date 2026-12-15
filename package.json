@@ -1,0 +1,13 @@
+{
+  "name": "purrfect-brawl",
+  "version": "1.0.0",
+  "description": "Server-authoritative multiplayer pixel cat idle & PvP/Co-op RPG",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}
