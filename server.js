@@ -26,47 +26,48 @@ const WORLD_SIZE = 4000;
 const TICK_RATE = 30;
 const DT = 1 / TICK_RATE;
 
-// Distinct projectile speeds, ranges, and class identities
+const SLAYER_NPC = { x: 2070, y: 2295, name: 'MASTER WHISKERS (SLAYER NPC)' };
+
 const CLASSES = {
   tabby: {
     name: 'Ninja Tabby (Poison)',
     hp: 130, speed: 315, dmg: 17,
     primaryCd: 0.24, secondaryCd: 2.0, ultCd: 8.5,
-    projSpeed: 840, projLife: 0.65, // Fast, medium range
+    projSpeed: 840, projLife: 0.65,
     color: '#f59e0b'
   },
   chonk: {
     name: 'Tank Chonk (Berserk)',
     hp: 240, speed: 235, dmg: 25,
     primaryCd: 0.42, secondaryCd: 2.3, ultCd: 9.0,
-    projSpeed: 410, projLife: 0.48, // Slow, short range, heavy hit
+    projSpeed: 410, projLife: 0.48,
     color: '#94a3b8'
   },
   calico: {
     name: 'Arcane Calico (Mage/Heal)',
     hp: 145, speed: 280, dmg: 18,
-    primaryCd: 0.30, secondaryCd: 2.2, ultCd: 8.0,
-    projSpeed: 640, projLife: 1.35, // Long range mage bolts + Blink + AoE Heal
+    primaryCd: 0.30, secondaryCd: 2.1, ultCd: 8.0,
+    projSpeed: 650, projLife: 1.35,
     color: '#fb7185'
   }
 };
 
-// Gear, Pets & Chimera Definitions
 const ITEMS = {
   // Helmets
-  leather_cap:   { id: 'leather_cap',   slot: 'helmet', name: 'Stray Hood',      dmg: 2,  hp: 20,  speed: 5,   color: '#a16207' },
-  shadow_goggles:{ id: 'shadow_goggles',slot: 'helmet', name: 'Wither Goggles',  dmg: 14, hp: 50,  speed: 10,  color: '#38bdf8' },
-  warden_helmet: { id: 'warden_helmet', slot: 'helmet', name: 'Warden Helmet',   dmg: 38, hp: 140, speed: -35, color: '#06b6d4' }, // Classic SkyBlock tradeoff: insane dmg, -speed!
+  stray_hood:     { id: 'stray_hood',     slot: 'helmet', name: 'Stray Hood',        dmg: 2,  hp: 20,  speed: 5,   color: '#a16207' },
+  astral_goggles: { id: 'astral_goggles', slot: 'helmet', name: 'Starlight Visor',   dmg: 15, hp: 55,  speed: 10,  color: '#818cf8' },
+  abyssal_crown:  { id: 'abyssal_crown',  slot: 'helmet', name: 'Abyssal Horn Helm', dmg: 40, hp: 145, speed: -35, color: '#06b6d4' },
 
   // Weapons
-  wooden_claw:   { id: 'wooden_claw',   slot: 'weapon', name: 'Alley Dagger',    dmg: 3,  hp: 0,   speed: 0,   color: '#ca8a04' },
-  livid_dagger:  { id: 'livid_dagger',  slot: 'weapon', name: 'Shadow Fury',     dmg: 18, hp: 20,  speed: 15,  color: '#a855f7' },
-  hyperion_claw: { id: 'hyperion_claw', slot: 'weapon', name: 'Hyperion Claw',   dmg: 34, hp: 60,  speed: 20,  color: '#f43f5e' },
+  alley_dagger:      { id: 'alley_dagger',      slot: 'weapon', name: 'Alley Dagger',      dmg: 3,  hp: 0,  speed: 0,  color: '#ca8a04' },
+  shadow_fang:       { id: 'shadow_fang',       slot: 'weapon', name: 'Shadow Fang',       dmg: 18, hp: 20, speed: 15, color: '#a855f7' },
+  hellfire_cleaver:  { id: 'hellfire_cleaver',  slot: 'weapon', name: 'Hellfire Cleaver',  dmg: 30, hp: 45, speed: 10, color: '#f97316', burn: true },
+  starlight_astraea: { id: 'starlight_astraea', slot: 'weapon', name: 'Starlight Astraea', dmg: 38, hp: 85, speed: 20, color: '#6366f1' },
 
   // Pets
-  alley_cat_pet: { id: 'alley_cat_pet', slot: 'pet',    name: 'Lv.100 Black Cat',dmg: 12, hp: 40,  speed: 25,  color: '#1e293b' },
-  ender_drag_pet:{ id: 'ender_drag_pet',slot: 'pet',    name: 'Lv.100 E-Dragon', dmg: 26, hp: 90,  speed: 15,  color: '#9333ea' },
-  griffin_pet:   { id: 'griffin_pet',   slot: 'pet',    name: 'Mythic Griffin',  dmg: 32, hp: 110, speed: 20,  color: '#eab308' }
+  black_cat_pet:  { id: 'black_cat_pet',  slot: 'pet', name: 'Lv.100 Shadow Cat',   dmg: 12, hp: 40,  speed: 25, color: '#1e293b' },
+  phoenix_pet:    { id: 'phoenix_pet',    slot: 'pet', name: 'Inferno Phoenix',     dmg: 28, hp: 95,  speed: 18, color: '#f97316' },
+  griffin_pet:    { id: 'griffin_pet',    slot: 'pet', name: 'Mythic Sun-Griffin',  dmg: 34, hp: 115, speed: 22, color: '#eab308' }
 };
 
 const UPGRADE_COSTS = {
@@ -77,22 +78,25 @@ const UPGRADE_COSTS = {
 };
 
 const RELIC_CONFIG = {
-  lifesteal: { max: 5, cost: (lvl) => 2 + lvl * 2 },
-  cdr:       { max: 7, cost: (lvl) => 2 + lvl * 2 },
-  multishot: { max: 2, cost: (lvl) => 6 + lvl * 8 },
-  greed:     { max: 10, cost: (lvl) => 1 + lvl * 2 }
+  lifesteal: { max: 5,  minLife: 1, cost: (lvl) => 2 + lvl * 2 },
+  cdr:       { max: 7,  minLife: 1, cost: (lvl) => 2 + lvl * 2 },
+  multishot: { max: 2,  minLife: 2, cost: (lvl) => 6 + lvl * 8 },
+  greed:     { max: 10, minLife: 1, cost: (lvl) => 1 + lvl * 2 },
+  apexSoul:  { max: 5,  minLife: 3, cost: (lvl) => 5 + lvl * 5 }
 };
 
 const players = {};
 const projectiles = [];
 const telegraphs = [];
 const combatEvents = [];
-const mobs = []; // Slayer mobs
-const burrows = []; // Diana event burrows
+const mobs = [];
+const slayerBosses = [];
+const burrows = [];
 let projIdCounter = 1;
 let mobIdCounter = 1;
+let sBossIdCounter = 1;
 
-// --- F7-INSPIRED BOSSES ---
+// --- WORLD RAID BOSSES ---
 const bosses = [
   {
     id: 'raccoon',
@@ -100,10 +104,10 @@ const bosses = [
     name: 'ALLEY KING RACCOON',
     x: 2000, y: 3350, homeX: 2000, homeY: 3350,
     radius: 52,
-    hp: 9000, maxHp: 9000,
-    reward: 500, yarnReward: 1,
+    hp: 9500, maxHp: 9500,
+    reward: 520, yarnReward: 1,
     attackTimer: 1.5, patternIdx: 0, respawnTimer: 0,
-    stunTimer: 0, poisonTimer: 0, poisonDmg: 0,
+    stunTimer: 0, poisonTimer: 0, poisonDmg: 0, burnTimer: 0, burnDmg: 0,
     damageContributors: {}
   },
   {
@@ -112,24 +116,23 @@ const bosses = [
     name: 'ROBO-VAC 9000',
     x: 800, y: 800, homeX: 800, homeY: 800,
     radius: 58,
-    hp: 24000, maxHp: 24000,
-    reward: 1400, yarnReward: 3,
+    hp: 25000, maxHp: 25000,
+    reward: 1450, yarnReward: 3,
     attackTimer: 1.5, patternIdx: 0, respawnTimer: 0,
-    suctionActive: false, stunTimer: 0, poisonTimer: 0, poisonDmg: 0,
+    suctionActive: false, stunTimer: 0, poisonTimer: 0, poisonDmg: 0, burnTimer: 0, burnDmg: 0,
     damageContributors: {}
   },
   {
     id: 'cucumber',
     tier: 3,
-    name: 'APEX MEGA CUCUMBER (F7 RAID)',
+    name: 'APEX MEGA CUCUMBER',
     x: 3200, y: 800, homeX: 3200, homeY: 800,
     radius: 76,
-    hp: 120000, maxHp: 120000, // Requires gear, party, and F7 mechanics!
-    reward: 5000, yarnReward: 10,
+    hp: 125000, maxHp: 125000,
+    reward: 5200, yarnReward: 10,
     attackTimer: 1.4, patternIdx: 0, respawnTimer: 0,
-    stunTimer: 0, poisonTimer: 0, poisonDmg: 0,
-    // F7 Boss Mechanics State:
-    phase: 1, // 1 = Crystal Laser Shield, 2 = Crusher Pillar, 3 = Enraged Final
+    stunTimer: 0, poisonTimer: 0, poisonDmg: 0, burnTimer: 0, burnDmg: 0,
+    phase: 1,
     shielded: true,
     crystals: [
       { id: 'c1', x: 2650, y: 400, active: true, carrierId: null },
@@ -153,30 +156,36 @@ function resetCucumberMechanics(b) {
   b.crusher = { x: 3200, y: 1150, hp: 3, active: false };
 }
 
-// Spawn Slayer Mobs around South & West zones
 function spawnSlayerMob() {
-  if (mobs.length >= 14) return;
-  const isVoid = Math.random() < 0.4;
-  mobs.push({
-    id: mobIdCounter++,
-    kind: isVoid ? 'voidling' : 'alley_rat',
-    name: isVoid ? 'Voidgloom Catling' : 'Mutant Alley Rat',
-    x: 400 + Math.random() * 3200,
-    y: 2650 + Math.random() * 1150,
-    hp: isVoid ? 950 : 320,
-    maxHp: isVoid ? 950 : 320,
-    dmg: isVoid ? 26 : 12,
-    xp: isVoid ? 45 : 15,
-    purrs: isVoid ? 75 : 25,
-    attackCd: 1.2,
-    poisonTimer: 0,
-    poisonDmg: 0
-  });
+  if (mobs.length >= 18) return;
+  const isInferno = Math.random() < 0.5;
+  if (isInferno) {
+    mobs.push({
+      id: mobIdCounter++,
+      slayerType: 'inferno',
+      name: 'Cinder Hellhound',
+      x: 2100 + Math.random() * 1650,
+      y: 2650 + Math.random() * 1150,
+      hp: 1050, maxHp: 1050,
+      dmg: 26, purrs: 80,
+      attackCd: 1.1, poisonTimer: 0, poisonDmg: 0, burnTimer: 0, burnDmg: 0
+    });
+  } else {
+    mobs.push({
+      id: mobIdCounter++,
+      slayerType: 'shadow',
+      name: 'Shadow Stalker',
+      x: 250 + Math.random() * 1650,
+      y: 2650 + Math.random() * 1150,
+      hp: 820, maxHp: 820,
+      dmg: 21, purrs: 70,
+      attackCd: 1.2, teleportCd: 3.5, poisonTimer: 0, poisonDmg: 0, burnTimer: 0, burnDmg: 0
+    });
+  }
 }
-for (let i = 0; i < 12; i++) spawnSlayerMob();
-setInterval(spawnSlayerMob, 4000);
+for (let i = 0; i < 16; i++) spawnSlayerMob();
+setInterval(spawnSlayerMob, 3500);
 
-// Spawn Diana Mythological Burrows
 function spawnBurrow() {
   if (burrows.length >= 6) return;
   burrows.push({
@@ -200,23 +209,36 @@ function getOrCreateProfile(token, requestedName, catClass) {
       goldenYarn: 0,
       lives: 1,
       upgrades: { dmg: 0, hp: 0, speed: 0, shrine: 1 },
-      relics: { lifesteal: 0, cdr: 0, multishot: 0, greed: 0 },
-      inventory: ['leather_cap', 'wooden_claw', 'alley_cat_pet'],
-      equipped: { helmet: 'leather_cap', weapon: 'wooden_claw', pet: 'alley_cat_pet' },
-      chimeraLevel: 0, // Copies 50% (Lv1) or 100% (Lv2) of active Pet stats onto Weapon!
+      relics: { lifesteal: 0, cdr: 0, multishot: 0, greed: 0, apexSoul: 0 },
+      inventory: ['stray_hood', 'alley_dagger', 'black_cat_pet'],
+      equipped: { helmet: 'stray_hood', weapon: 'alley_dagger', pet: 'black_cat_pet' },
+      chimeraLevel: 0,
       chimeraBooks: 0,
-      slayer: { level: 1, xp: 0, nextXp: 150 },
+      slayers: {
+        shadow:  { level: 1, xp: 0, nextXp: 150, bossesKilled: 0 },
+        inferno: { level: 1, xp: 0, nextXp: 150, bossesKilled: 0 }
+      },
+      activeQuest: null, // { type: 'shadow'|'inferno', kills: 0, targetKills: 5, bossSpawned: false }
       lastSeen: Date.now()
     };
     return saves[newToken];
   }
   const prof = saves[token];
-  if (!prof.relics) prof.relics = { lifesteal: 0, cdr: 0, multishot: 0, greed: 0 };
-  if (!prof.inventory) prof.inventory = ['leather_cap', 'wooden_claw', 'alley_cat_pet'];
-  if (!prof.equipped) prof.equipped = { helmet: 'leather_cap', weapon: 'wooden_claw', pet: 'alley_cat_pet' };
+  if (!prof.relics) prof.relics = { lifesteal: 0, cdr: 0, multishot: 0, greed: 0, apexSoul: 0 };
+  if (typeof prof.relics.apexSoul !== 'number') prof.relics.apexSoul = 0;
+  if (!prof.inventory) prof.inventory = ['stray_hood', 'alley_dagger', 'black_cat_pet'];
+  if (!prof.equipped) prof.equipped = { helmet: 'stray_hood', weapon: 'alley_dagger', pet: 'black_cat_pet' };
   if (typeof prof.chimeraLevel !== 'number') prof.chimeraLevel = 0;
   if (typeof prof.chimeraBooks !== 'number') prof.chimeraBooks = 0;
-  if (!prof.slayer) prof.slayer = { level: 1, xp: 0, nextXp: 150 };
+  if (!prof.slayers) {
+    prof.slayers = {
+      shadow:  { level: 1, xp: 0, nextXp: 150, bossesKilled: 0 },
+      inferno: { level: 1, xp: 0, nextXp: 150, bossesKilled: 0 }
+    };
+  }
+  if (typeof prof.slayers.shadow.bossesKilled !== 'number') prof.slayers.shadow.bossesKilled = 0;
+  if (typeof prof.slayers.inferno.bossesKilled !== 'number') prof.slayers.inferno.bossesKilled = 0;
+  if (prof.activeQuest === undefined) prof.activeQuest = null;
 
   const elapsedSec = Math.min(14400, Math.max(0, (Date.now() - (prof.lastSeen || Date.now())) / 1000));
   if (elapsedSec > 10) {
@@ -230,11 +252,18 @@ function getOrCreateProfile(token, requestedName, catClass) {
   return prof;
 }
 
+function hasRemoteCaller(prof) {
+  return prof.slayers.shadow.level >= 2 &&
+         prof.slayers.inferno.level >= 2 &&
+         prof.slayers.shadow.bossesKilled >= 5 &&
+         prof.slayers.inferno.bossesKilled >= 5;
+}
+
 function getGearStats(prof) {
   const helm = ITEMS[prof.equipped?.helmet] || { dmg: 0, hp: 0, speed: 0 };
   const wep = ITEMS[prof.equipped?.weapon] || { dmg: 0, hp: 0, speed: 0 };
   const pet = ITEMS[prof.equipped?.pet] || { dmg: 0, hp: 0, speed: 0 };
-  const chimeraMult = (prof.chimeraLevel || 0) * 0.5; // 0.5 at Chimera I, 1.0 at Chimera II
+  const chimeraMult = (prof.chimeraLevel || 0) * 0.5;
 
   return {
     dmg: helm.dmg + wep.dmg + Math.floor(pet.dmg * (1 + chimeraMult)),
@@ -243,18 +272,35 @@ function getGearStats(prof) {
   };
 }
 
-function getGreedMult(prof) { return 1 + (prof.relics?.greed || 0) * 0.20; }
-function getPurrsPerSec(prof) { return Math.floor((prof.upgrades.shrine * 3) * getGreedMult(prof)); }
+// 9 Lives Prestige Passive Bonuses (+15% DMG, +10% Purrs, +25 HP per Life above 1!)
+function getLifeBonuses(prof) {
+  const extraLives = Math.max(0, (prof.lives || 1) - 1);
+  return {
+    dmgMult: 1 + extraLives * 0.15 + (prof.relics?.apexSoul || 0) * 0.12,
+    purrMult: 1 + extraLives * 0.10,
+    bonusHp: extraLives * 25
+  };
+}
+
+function getGreedMult(prof) {
+  return (1 + (prof.relics?.greed || 0) * 0.20) * getLifeBonuses(prof).purrMult;
+}
+function getPurrsPerSec(prof) {
+  return Math.floor((prof.upgrades.shrine * 3) * getGreedMult(prof));
+}
 function getPlayerMaxHp(prof) {
-  return CLASSES[prof.catClass].hp + prof.upgrades.hp * 22 + getGearStats(prof).hp;
+  return CLASSES[prof.catClass].hp + prof.upgrades.hp * 22 + getGearStats(prof).hp + getLifeBonuses(prof).bonusHp;
 }
 function getPlayerDmg(prof) {
-  return CLASSES[prof.catClass].dmg + prof.upgrades.dmg * 4 + getGearStats(prof).dmg;
+  const base = CLASSES[prof.catClass].dmg + prof.upgrades.dmg * 4 + getGearStats(prof).dmg;
+  return Math.floor(base * getLifeBonuses(prof).dmgMult);
 }
 function getPlayerSpeed(prof) {
   return Math.max(150, Math.min(460, CLASSES[prof.catClass].speed + prof.upgrades.speed * 7 + getGearStats(prof).speed));
 }
-function getCdrMult(prof) { return 1 - (prof.relics?.cdr || 0) * 0.05; }
+function getCdrMult(prof) {
+  return 1 - (prof.relics?.cdr || 0) * 0.05;
+}
 
 function spawnProj(opts) {
   projectiles.push({
@@ -273,8 +319,68 @@ function spawnProj(opts) {
     pierce: !!opts.pierce,
     slow: !!opts.slow,
     poison: !!opts.poison,
+    burn: !!opts.burn,
     hitIds: new Set()
   });
+}
+
+function startSlayerQuestForPlayer(socket, p, prof, type, isRemote) {
+  if (type !== 'shadow' && type !== 'inferno') return;
+  if (isRemote && !hasRemoteCaller(prof)) {
+    socket.emit('banner', '🔒 Remote Caller unlocks at Shadow Lv.2 (5 Bosses) & Inferno Lv.2 (5 Bosses)!');
+    return;
+  }
+  if (!isRemote && Math.hypot(p.x - SLAYER_NPC.x, p.y - SLAYER_NPC.y) > 130) {
+    socket.emit('banner', 'Walk up to Master Whiskers in the Hub (or unlock Purr-Phone)!');
+    return;
+  }
+  if (prof.activeQuest && prof.activeQuest.bossSpawned) {
+    socket.emit('banner', '⚠️ Defeat your spawned Slayer Boss first!');
+    return;
+  }
+  const sLvl = prof.slayers[type].level;
+  const targetKills = Math.min(8, 4 + Math.floor(sLvl / 2));
+  prof.activeQuest = {
+    type,
+    kills: 0,
+    targetKills,
+    bossSpawned: false
+  };
+  syncProfile(socket, prof);
+  const label = type === 'inferno' ? 'FLAMING INFERNO' : 'SHADOW PAW';
+  socket.emit('banner', `📜 ${label} QUEST STARTED! Slay ${targetKills} ${type === 'inferno' ? 'Cinder Hellhounds' : 'Shadow Stalkers'}!`);
+}
+
+function spawnPersonalSlayerBoss(p, prof, quest) {
+  quest.bossSpawned = true;
+  const isInf = quest.type === 'inferno';
+  const sLvl = prof.slayers[quest.type].level;
+  const maxHp = (isInf ? 4800 : 4000) + (sLvl - 1) * 1800;
+
+  slayerBosses.push({
+    id: sBossIdCounter++,
+    ownerId: p.id,
+    ownerToken: p.token,
+    ownerName: p.name,
+    type: quest.type,
+    name: isInf ? `INFERNO DEMON LORD (T${sLvl})` : `VOID SERAPH (T${sLvl})`,
+    x: p.x + 110,
+    y: p.y - 60,
+    radius: 36,
+    hp: maxHp,
+    maxHp,
+    dmg: (isInf ? 42 : 35) + sLvl * 6,
+    xpReward: 75 + sLvl * 25,
+    purrReward: 220 + sLvl * 90,
+    attackTimer: 1.4,
+    teleportTimer: 3.5,
+    poisonTimer: 0, poisonDmg: 0,
+    burnTimer: 0, burnDmg: 0
+  });
+
+  combatEvents.push({ type: 'ring', x: p.x + 110, y: p.y - 60, radius: 160, color: isInf ? '#f97316' : '#a855f7' });
+  const sock = io.sockets.sockets.get(p.id);
+  if (sock) sock.emit('banner', `👹 SLAYER BOSS SPAWNED! Defeat ${isInf ? 'INFERNO DEMON LORD' : 'VOID SERAPH'}!`);
 }
 
 // --- SOCKET CONNECTIONS ---
@@ -288,8 +394,8 @@ io.on('connection', (socket) => {
       token: prof.token,
       name: prof.name,
       catClass: prof.catClass,
-      x: 2000 + (Math.random() * 180 - 90),
-      y: 2320 + (Math.random() * 120 - 60),
+      x: 1960 + (Math.random() * 80 - 40),
+      y: 2340 + (Math.random() * 60 - 30),
       angle: 0,
       hp: maxHp,
       maxHp,
@@ -298,8 +404,7 @@ io.on('connection', (socket) => {
       party: (partyCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
       dashCd: 0, dashTime: 0,
       primaryCd: 0, secondaryCd: 0, ultCd: 0,
-      slowTimer: 0, poisonTimer: 0, poisonDmg: 0,
-      swingAnim: 0, moving: false,
+      slowTimer: 0, swingAnim: 0, moving: false,
       carryingCrystal: null,
       input: { up: false, down: false, left: false, right: false, shooting: false, secondary: false, angle: 0 }
     };
@@ -310,6 +415,8 @@ io.on('connection', (socket) => {
       profile: prof,
       items: ITEMS,
       worldSize: WORLD_SIZE,
+      slayerNpc: SLAYER_NPC,
+      remoteUnlocked: hasRemoteCaller(prof),
       costs: getCostsFor(prof),
       relicCosts: getRelicCostsFor(prof),
       pps: getPurrsPerSec(prof)
@@ -341,7 +448,6 @@ io.on('connection', (socket) => {
     combatEvents.push({ type: 'burst', x: p.x, y: p.y, color: '#38bdf8' });
   });
 
-  // ULTIMATE ABILITY (Q)
   socket.on('ability', () => {
     const p = players[socket.id];
     if (!p || p.ultCd > 0) return;
@@ -351,7 +457,6 @@ io.on('connection', (socket) => {
     p.swingAnim = 0.35;
 
     if (p.catClass === 'calico') {
-      // Mage/Healer: Purrification AoE Heal + Cleanse + Arcane Shockwave
       combatEvents.push({ type: 'ring', x: p.x, y: p.y, radius: 260, color: '#4ade80' });
       Object.values(players).forEach((ally) => {
         const sameParty = ally.id === p.id || (p.party && ally.party === p.party);
@@ -359,7 +464,6 @@ io.on('connection', (socket) => {
           const healAmt = Math.floor(ally.maxHp * 0.45);
           ally.hp = Math.min(ally.maxHp, ally.hp + healAmt);
           ally.slowTimer = 0;
-          ally.poisonTimer = 0;
           combatEvents.push({ type: 'dmg', x: ally.x, y: ally.y - 24, val: `+${healAmt}`, color: '#4ade80' });
         }
       });
@@ -375,7 +479,6 @@ io.on('connection', (socket) => {
         });
       }
     } else {
-      // Tabby: Venomous Shadow Barrage (Applies heavy Poison!)
       combatEvents.push({ type: 'burst', x: p.x, y: p.y, color: '#22c55e' });
       for (let i = 0; i < 16; i++) {
         const a = p.angle + (Math.PI * 2 * i) / 16;
@@ -388,13 +491,19 @@ io.on('connection', (socket) => {
     }
   });
 
-  // INTERACT KEY (E / F) — Diana Burrow Digging & F7 Crystal Pickup
+  // INTERACT (E / F) — Master Whiskers NPC, Sun Burrows & Cucumber Crystals
   socket.on('interact', () => {
     const p = players[socket.id];
     if (!p) return;
     const prof = saves[p.token];
 
-    // 1. Check Diana Mythological Burrows
+    // 1. Check Slayer NPC in Hub
+    if (Math.hypot(p.x - SLAYER_NPC.x, p.y - SLAYER_NPC.y) < 95) {
+      socket.emit('openSlayerNpc');
+      return;
+    }
+
+    // 2. Check Sun Burrows
     for (let i = burrows.length - 1; i >= 0; i--) {
       const b = burrows[i];
       if (Math.hypot(p.x - b.x, p.y - b.y) < 55) {
@@ -402,12 +511,12 @@ io.on('connection', (socket) => {
         const roll = Math.random();
         if (roll < 0.22 && prof.chimeraBooks < 2) {
           prof.chimeraBooks += 1;
-          socket.emit('banner', '📖 DIANA TREASURE! Found a CHIMERA I ENCHANT BOOK!');
+          socket.emit('banner', '📖 ANCIENT RELIC! Found a CHIMERA I ENCHANT BOOK!');
         } else if (roll < 0.42 && !prof.inventory.includes('griffin_pet')) {
           prof.inventory.push('griffin_pet');
-          socket.emit('banner', '🦅 DIANA TREASURE! Unlocked MYTHIC GRIFFON PET!');
+          socket.emit('banner', '🦅 ANCIENT RELIC! Unlocked MYTHIC SUN-GRIFFIN PET!');
         } else {
-          const purrLoot = Math.floor((250 + Math.random() * 350) * getGreedMult(prof));
+          const purrLoot = Math.floor((260 + Math.random() * 350) * getGreedMult(prof));
           prof.purrs += purrLoot;
           prof.lifetimePurrs += purrLoot;
           combatEvents.push({ type: 'dmg', x: p.x, y: p.y - 25, val: `+${purrLoot} Purrs!`, color: '#fbbf24' });
@@ -417,7 +526,7 @@ io.on('connection', (socket) => {
       }
     }
 
-    // 2. Check F7 Cucumber Energy Crystals
+    // 3. Check Cucumber Crystals
     const cuc = bosses.find((b) => b.id === 'cucumber');
     if (cuc && cuc.hp > 0 && cuc.phase === 1 && !p.carryingCrystal) {
       for (const c of cuc.crystals) {
@@ -431,7 +540,13 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Equip Gear / Pet
+  socket.on('startSlayer', ({ type, remote }) => {
+    const p = players[socket.id];
+    if (!p) return;
+    const prof = saves[p.token];
+    startSlayerQuestForPlayer(socket, p, prof, type, !!remote);
+  });
+
   socket.on('equipItem', (itemId) => {
     const p = players[socket.id];
     const item = ITEMS[itemId];
@@ -445,740 +560,5 @@ io.on('connection', (socket) => {
     syncProfile(socket, prof);
   });
 
-  // Craft Gear using Purrs + Slayer Level
   socket.on('craftItem', (itemId) => {
-    const p = players[socket.id];
-    if (!p) return;
-    const prof = saves[p.token];
-    if (prof.inventory.includes(itemId)) return;
-
-    const recipes = {
-      shadow_goggles: { purrs: 900,  slayer: 2 },
-      livid_dagger:   { purrs: 1400, slayer: 2 },
-      warden_helmet:  { purrs: 4500, slayer: 4 },
-      hyperion_claw:  { purrs: 6500, slayer: 5 },
-      ender_drag_pet: { purrs: 5000, slayer: 3 }
-    };
-    const rec = recipes[itemId];
-    if (!rec || prof.purrs < rec.purrs || prof.slayer.level < rec.slayer) return;
-
-    prof.purrs -= rec.purrs;
-    prof.inventory.push(itemId);
-    prof.equipped[ITEMS[itemId].slot] = itemId;
-    p.maxHp = getPlayerMaxHp(prof);
-    p.hp = p.maxHp;
-    syncProfile(socket, prof);
-    socket.emit('banner', `🔨 CRAFTED & EQUIPPED: ${ITEMS[itemId].name}!`);
-  });
-
-  // Apply Chimera Book to Weapon
-  socket.on('applyChimera', () => {
-    const p = players[socket.id];
-    if (!p) return;
-    const prof = saves[p.token];
-    if (prof.chimeraBooks <= 0 || prof.chimeraLevel >= 2) return;
-    prof.chimeraBooks -= 1;
-    prof.chimeraLevel += 1;
-    p.maxHp = getPlayerMaxHp(prof);
-    syncProfile(socket, prof);
-    socket.emit('banner', `✨ APPLIED CHIMERA ${prof.chimeraLevel === 1 ? 'I' : 'II'} TO WEAPON!`);
-  });
-
-  socket.on('togglePvp', () => {
-    const p = players[socket.id];
-    if (p) p.pvp = !p.pvp;
-  });
-
-  socket.on('setParty', (code) => {
-    const p = players[socket.id];
-    if (p) p.party = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  });
-
-  socket.on('buyUpgrade', (type) => {
-    const p = players[socket.id];
-    if (!p || !UPGRADE_COSTS[type]) return;
-    const prof = saves[p.token];
-    const cost = UPGRADE_COSTS[type](prof.upgrades[type]);
-    if (prof.purrs < cost) return;
-    prof.purrs -= cost;
-    prof.upgrades[type] += 1;
-    p.maxHp = getPlayerMaxHp(prof);
-    p.hp = Math.min(p.maxHp, p.hp + 25);
-    syncProfile(socket, prof);
-  });
-
-  socket.on('buyRelic', (relicKey) => {
-    const p = players[socket.id];
-    const cfg = RELIC_CONFIG[relicKey];
-    if (!p || !cfg) return;
-    const prof = saves[p.token];
-    const curLvl = prof.relics[relicKey] || 0;
-    if (curLvl >= cfg.max) return;
-    const cost = cfg.cost(curLvl);
-    if (prof.goldenYarn < cost) return;
-    prof.goldenYarn -= cost;
-    prof.relics[relicKey] = curLvl + 1;
-    syncProfile(socket, prof);
-  });
-
-  socket.on('prestige', () => {
-    const p = players[socket.id];
-    if (!p) return;
-    const prof = saves[p.token];
-    if (prof.lifetimePurrs < 3000) return;
-    const earnedYarn = Math.max(1, Math.floor(Math.sqrt(prof.lifetimePurrs / 1500)));
-    prof.goldenYarn += earnedYarn;
-    prof.lives += 1;
-    prof.purrs = 100;
-    prof.lifetimePurrs = 100;
-    prof.upgrades = { dmg: 0, hp: 0, speed: 0, shrine: 1 };
-    p.maxHp = getPlayerMaxHp(prof);
-    p.hp = p.maxHp;
-    syncProfile(socket, prof);
-    socket.emit('banner', `9 LIVES ASCENSION! +${earnedYarn} Golden Yarn!`);
-  });
-
-  socket.on('chat', (msg) => {
-    const p = players[socket.id];
-    if (!p || typeof msg !== 'string') return;
-    const clean = msg.trim().slice(0, 80);
-    if (clean) io.emit('chat', { name: p.name, party: p.party, text: clean });
-  });
-
-  socket.on('disconnect', () => {
-    const p = players[socket.id];
-    if (p) {
-      dropCrystalIfCarrying(p);
-      if (saves[p.token]) saves[p.token].lastSeen = Date.now();
-    }
-    delete players[socket.id];
-  });
-});
-
-function dropCrystalIfCarrying(p) {
-  if (!p.carryingCrystal) return;
-  const cuc = bosses.find((b) => b.id === 'cucumber');
-  if (cuc) {
-    const c = cuc.crystals.find((cr) => cr.id === p.carryingCrystal);
-    if (c) { c.carrierId = null; c.x = p.x; c.y = p.y; }
-  }
-  p.carryingCrystal = null;
-}
-
-function getCostsFor(prof) {
-  return {
-    dmg: UPGRADE_COSTS.dmg(prof.upgrades.dmg),
-    hp: UPGRADE_COSTS.hp(prof.upgrades.hp),
-    speed: UPGRADE_COSTS.speed(prof.upgrades.speed),
-    shrine: UPGRADE_COSTS.shrine(prof.upgrades.shrine)
-  };
-}
-
-function getRelicCostsFor(prof) {
-  const out = {};
-  for (const k of Object.keys(RELIC_CONFIG)) {
-    const lvl = prof.relics?.[k] || 0;
-    out[k] = lvl >= RELIC_CONFIG[k].max ? 'MAX' : RELIC_CONFIG[k].cost(lvl);
-  }
-  return out;
-}
-
-function syncProfile(socket, prof) {
-  socket.emit('profileUpdate', {
-    profile: prof,
-    items: ITEMS,
-    costs: getCostsFor(prof),
-    relicCosts: getRelicCostsFor(prof),
-    pps: getPurrsPerSec(prof)
-  });
-}
-
-// --- 1s TICK: SHRINE INCOME & POISON TICKS ---
-setInterval(() => {
-  Object.values(players).forEach((p) => {
-    const prof = saves[p.token];
-    if (!prof) return;
-    const gain = getPurrsPerSec(prof);
-    prof.purrs += gain;
-    prof.lifetimePurrs += gain;
-    prof.lastSeen = Date.now();
-    if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * 0.015));
-    const sock = io.sockets.sockets.get(p.id);
-    if (sock) syncProfile(sock, prof);
-  });
-
-  // Apply Poison DoT to Bosses & Mobs
-  bosses.forEach((b) => {
-    if (b.hp > 0 && b.poisonTimer > 0) {
-      b.poisonTimer -= 1;
-      const mult = (b.id === 'cucumber' && b.shielded) ? 0.05 : 1.0;
-      const pDmg = Math.max(1, Math.floor(b.poisonDmg * mult));
-      b.hp = Math.max(1, b.hp - pDmg);
-      combatEvents.push({ type: 'dmg', x: b.x + 15, y: b.y - 20, val: `☠️ -${pDmg}`, color: '#4ade80' });
-    }
-  });
-  mobs.forEach((m) => {
-    if (m.hp > 0 && m.poisonTimer > 0) {
-      m.poisonTimer -= 1;
-      m.hp = Math.max(1, m.hp - m.poisonDmg);
-      combatEvents.push({ type: 'dmg', x: m.x, y: m.y - 16, val: `☠️ -${m.poisonDmg}`, color: '#4ade80' });
-    }
-  });
-}, 1000);
-
-// --- 30 TPS AUTHORITATIVE PHYSICS & F7 MECHANICS LOOP ---
-setInterval(() => {
-  combatEvents.length = 0;
-
-  // 1. Update Players
-  Object.values(players).forEach((p) => {
-    const prof = saves[p.token];
-    if (!prof) return;
-
-    p.dashCd = Math.max(0, p.dashCd - DT);
-    p.dashTime = Math.max(0, p.dashTime - DT);
-    p.primaryCd = Math.max(0, p.primaryCd - DT);
-    p.secondaryCd = Math.max(0, p.secondaryCd - DT);
-    p.ultCd = Math.max(0, p.ultCd - DT);
-    p.slowTimer = Math.max(0, p.slowTimer - DT);
-    p.swingAnim = Math.max(0, p.swingAnim - DT);
-
-    let dx = (p.input.right ? 1 : 0) - (p.input.left ? 1 : 0);
-    let dy = (p.input.down ? 1 : 0) - (p.input.up ? 1 : 0);
-    const len = Math.hypot(dx, dy);
-    p.moving = len > 0;
-    if (len > 0) { dx /= len; dy /= len; }
-
-    const slowMult = p.slowTimer > 0 ? 0.55 : 1.0;
-    const speed = getPlayerSpeed(prof) * slowMult * (p.dashTime > 0 ? 2.7 : 1);
-    p.x = Math.max(36, Math.min(WORLD_SIZE - 36, p.x + dx * speed * DT));
-    p.y = Math.max(36, Math.min(WORLD_SIZE - 36, p.y + dy * speed * DT));
-
-    const cls = CLASSES[p.catClass];
-    const dmg = getPlayerDmg(prof);
-    const cdr = getCdrMult(prof);
-    const extraShots = prof.relics?.multishot || 0;
-
-    // PRIMARY ATTACK (Different Projectile Speeds & Ranges per Class!)
-    if (p.input.shooting && p.primaryCd <= 0) {
-      p.primaryCd = cls.primaryCd * cdr;
-      p.swingAnim = 0.16;
-
-      const totalShots = 1 + extraShots;
-      for (let s = 0; s < totalShots; s++) {
-        const offset = (s - (totalShots - 1) / 2) * 0.12;
-        const a = p.angle + offset;
-
-        if (p.catClass === 'tabby') {
-          // Fast Shuriken with Poison
-          spawnProj({
-            ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'shuriken',
-            x: p.x + Math.cos(a) * 24, y: p.y + Math.sin(a) * 24,
-            vx: Math.cos(a) * cls.projSpeed, vy: Math.sin(a) * cls.projSpeed,
-            radius: 7, dmg, life: cls.projLife, color: '#4ade80', poison: true
-          });
-        } else if (p.catClass === 'chonk') {
-          // Short-range, slow, heavy piercing wave
-          spawnProj({
-            ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'shockwave',
-            x: p.x + Math.cos(a) * 26, y: p.y + Math.sin(a) * 26,
-            vx: Math.cos(a) * cls.projSpeed, vy: Math.sin(a) * cls.projSpeed,
-            radius: 17, dmg: Math.floor(dmg * 1.3), life: cls.projLife, color: '#cbd5e1', pierce: true
-          });
-        } else {
-          // Long-range Arcane Mage Bolt
-          spawnProj({
-            ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'orb',
-            x: p.x + Math.cos(a) * 24, y: p.y + Math.sin(a) * 24,
-            vx: Math.cos(a) * cls.projSpeed, vy: Math.sin(a) * cls.projSpeed,
-            radius: 9, dmg, life: cls.projLife, color: '#e879f9'
-          });
-        }
-      }
-    }
-
-    // SECONDARY ATTACK (RMB)
-    if (p.input.secondary && p.secondaryCd <= 0) {
-      p.secondaryCd = cls.secondaryCd * cdr;
-      p.swingAnim = 0.25;
-
-      if (p.catClass === 'tabby') {
-        // 5-Venom Kunai Fan
-        for (let s = -2; s <= 2; s++) {
-          const a = p.angle + s * 0.14;
-          spawnProj({
-            ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'shuriken',
-            x: p.x + Math.cos(a) * 24, y: p.y + Math.sin(a) * 24,
-            vx: Math.cos(a) * 780, vy: Math.sin(a) * 780,
-            radius: 7, dmg: Math.floor(dmg * 0.65), life: 0.65, color: '#22c55e', poison: true
-          });
-        }
-      } else if (p.catClass === 'chonk') {
-        // Giant Rolling Yarn Boulder
-        spawnProj({
-          ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'yarn',
-          x: p.x + Math.cos(p.angle) * 30, y: p.y + Math.sin(p.angle) * 30,
-          vx: Math.cos(p.angle) * 340, vy: Math.sin(p.angle) * 340,
-          radius: 23, dmg: Math.floor(dmg * 2.2), life: 1.15, color: '#64748b', pierce: true
-        });
-      } else {
-        // MAGE BLINK / IMPLOSION (Hyperion Wither Impact style!)
-        combatEvents.push({ type: 'burst', x: p.x, y: p.y, color: '#c084fc' });
-        p.x = Math.max(40, Math.min(WORLD_SIZE - 40, p.x + Math.cos(p.angle) * 210));
-        p.y = Math.max(40, Math.min(WORLD_SIZE - 40, p.y + Math.sin(p.angle) * 210));
-        combatEvents.push({ type: 'ring', x: p.x, y: p.y, radius: 130, color: '#e879f9' });
-        // AoE Implosion Damage around landing spot
-        bosses.forEach((b) => {
-          if (b.hp > 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.radius + 130) {
-            damageBoss(b, p, Math.floor(dmg * 1.8));
-          }
-        });
-        mobs.forEach((m) => {
-          if (m.hp > 0 && Math.hypot(m.x - p.x, m.y - p.y) < 140) {
-            damageMob(m, p, Math.floor(dmg * 1.8));
-          }
-        });
-      }
-    }
-  });
-
-  // 2. Telegraphs
-  for (let i = telegraphs.length - 1; i >= 0; i--) {
-    const tg = telegraphs[i];
-    tg.timer -= DT;
-    if (tg.timer <= 0) {
-      combatEvents.push({ type: 'ring', x: tg.x, y: tg.y, radius: tg.radius || 90, color: '#ef4444' });
-      Object.values(players).forEach((p) => {
-        if (p.dashTime > 0) return;
-        let hit = false;
-        if (tg.shape === 'circle') {
-          hit = Math.hypot(p.x - tg.x, p.y - tg.y) <= tg.radius + p.radius;
-        } else if (tg.shape === 'line') {
-          const lx = tg.x2 - tg.x, ly = tg.y2 - tg.y;
-          const len2 = lx * lx + ly * ly || 1;
-          const t = Math.max(0, Math.min(1, ((p.x - tg.x) * lx + (p.y - tg.y) * ly) / len2));
-          hit = Math.hypot(p.x - (tg.x + t * lx), p.y - (tg.y + t * ly)) <= tg.width / 2 + p.radius;
-        }
-        if (hit) {
-          p.hp -= tg.dmg;
-          if (tg.slow) p.slowTimer = 2.2;
-          combatEvents.push({ type: 'dmg', x: p.x, y: p.y - 20, val: `-${tg.dmg}`, color: '#ef4444' });
-          if (p.hp <= 0) respawnAtHub(p);
-        }
-      });
-      telegraphs.splice(i, 1);
-    }
-  }
-
-  // 3. Slayer Mobs AI
-  for (let i = mobs.length - 1; i >= 0; i--) {
-    const m = mobs[i];
-    if (m.hp <= 0) { mobs.splice(i, 1); continue; }
-    let nearest = null, best = 360;
-    Object.values(players).forEach((p) => {
-      const d = Math.hypot(p.x - m.x, p.y - m.y);
-      if (d < best) { best = d; nearest = p; }
-    });
-    if (nearest) {
-      const a = Math.atan2(nearest.y - m.y, nearest.x - m.x);
-      if (best > 34) {
-        m.x += Math.cos(a) * 125 * DT;
-        m.y += Math.sin(a) * 125 * DT;
-      } else {
-        m.attackCd -= DT;
-        if (m.attackCd <= 0 && nearest.dashTime <= 0) {
-          m.attackCd = 1.1;
-          nearest.hp -= m.dmg;
-          combatEvents.push({ type: 'dmg', x: nearest.x, y: nearest.y - 18, val: `-${m.dmg}`, color: '#f87171' });
-          if (nearest.hp <= 0) respawnAtHub(nearest);
-        }
-      }
-    }
-  }
-
-  // 4. Bosses & F7 Cucumber Raid Mechanics
-  bosses.forEach((b) => {
-    if (b.hp <= 0) {
-      b.respawnTimer -= DT;
-      if (b.respawnTimer <= 0) {
-        b.hp = b.maxHp;
-        b.x = b.homeX; b.y = b.homeY;
-        b.damageContributors = {};
-        b.suctionActive = false;
-        if (b.id === 'cucumber') resetCucumberMechanics(b);
-      }
-      return;
-    }
-
-    if (b.stunTimer > 0) {
-      b.stunTimer = Math.max(0, b.stunTimer - DT);
-      return; // Boss is stunned by Laser or Crusher Pillar!
-    }
-
-    // F7 CUCUMBER PHASE TRANSITIONS & MECHANICS
-    if (b.id === 'cucumber') {
-      // Update carried crystals
-      b.crystals.forEach((c) => {
-        if (c.carrierId && players[c.carrierId]) {
-          c.x = players[c.carrierId].x;
-          c.y = players[c.carrierId].y - 26;
-          // Check delivery to Laser Pylon!
-          if (Math.hypot(c.x - b.laserPylon.x, c.y - b.laserPylon.y) < 65) {
-            c.active = false;
-            players[c.carrierId].carryingCrystal = null;
-            c.carrierId = null;
-            b.laserPylon.charged += 1;
-            combatEvents.push({ type: 'ring', x: b.laserPylon.x, y: b.laserPylon.y, radius: 140, color: '#38bdf8' });
-
-            if (b.laserPylon.charged >= 2) {
-              // FIRE LASER BEAM -> SHATTERS SHIELD & STUNS CUCUMBER!
-              b.shielded = false;
-              b.stunTimer = 6.0;
-              combatEvents.push({ type: 'ring', x: b.x, y: b.y, radius: 240, color: '#38bdf8' });
-              io.emit('chat', { name: 'F7 RAID', party: '', text: '⚡ LASER FIRED! Cucumber Shield SHATTERED & STUNNED for 6s!' });
-            }
-          }
-        }
-      });
-
-      // Transition to Phase 2 (Crusher Pillar) at 65% HP
-      if (b.phase === 1 && b.hp <= b.maxHp * 0.65) {
-        b.phase = 2;
-        b.shielded = true;
-        b.crusher.active = true;
-        b.crusher.hp = 3;
-        io.emit('chat', { name: 'F7 RAID', party: '', text: '🟢 PHASE 2: Lure Cucumber under the CRUSHER PILLAR (South) & hit the pillar!' });
-      }
-      // Transition to Phase 3 (Enraged) at 30% HP
-      if (b.phase === 2 && b.hp <= b.maxHp * 0.30) {
-        b.phase = 3;
-        b.shielded = false;
-        b.crusher.active = false;
-        io.emit('chat', { name: 'F7 RAID', party: '', text: '🔥 PHASE 3: APEX CUCUMBER ENRAGED! BURN IT DOWN!' });
-      }
-    }
-
-    const nearbyPlayers = Object.values(players).filter((p) => Math.hypot(p.x - b.x, p.y - b.y) < 820);
-    let target = null, bestDist = 820;
-    nearbyPlayers.forEach((p) => {
-      const d = Math.hypot(p.x - b.x, p.y - b.y);
-      if (d < bestDist) { bestDist = d; target = p; }
-    });
-
-    const enraged = b.hp < b.maxHp * 0.35;
-    b.suctionActive = false;
-
-    if (target) {
-      const a = Math.atan2(target.y - b.y, target.x - b.x);
-      const moveSpd = enraged ? 135 : 95;
-      if (bestDist > 130) {
-        b.x += Math.cos(a) * moveSpd * DT;
-        b.y += Math.sin(a) * moveSpd * DT;
-      }
-
-      if (b.id === 'robovac' && b.patternIdx === 2) {
-        b.suctionActive = true;
-        nearbyPlayers.forEach((p) => {
-          if (p.dashTime <= 0) {
-            const pullA = Math.atan2(b.y - p.y, b.x - p.x);
-            p.x += Math.cos(pullA) * 145 * DT;
-            p.y += Math.sin(pullA) * 145 * DT;
-          }
-        });
-      }
-
-      b.attackTimer -= DT;
-      if (b.attackTimer <= 0) {
-        b.patternIdx = (b.patternIdx + 1) % 4;
-
-        if (b.id === 'raccoon') {
-          b.attackTimer = enraged ? 1.2 : 1.7;
-          if (b.patternIdx % 2 === 0) {
-            for (let s = -2; s <= 2; s++) {
-              const sa = a + s * 0.16;
-              spawnProj({
-                ownerId: b.id, isBoss: true, kind: 'trash',
-                x: b.x, y: b.y, vx: Math.cos(sa) * 390, vy: Math.sin(sa) * 390,
-                radius: 10, dmg: 26, life: 1.7, color: '#f97316'
-              });
-            }
-          } else {
-            telegraphs.push({ shape: 'circle', x: target.x, y: target.y, radius: 95, timer: 1.0, maxTimer: 1.0, dmg: 44 });
-          }
-        } else if (b.id === 'robovac') {
-          b.attackTimer = enraged ? 1.3 : 1.8;
-          if (b.patternIdx === 0) {
-            for (const offset of [-0.28, 0.28]) {
-              const la = a + offset;
-              telegraphs.push({
-                shape: 'line', x: b.x, y: b.y,
-                x2: b.x + Math.cos(la) * 650, y2: b.y + Math.sin(la) * 650,
-                width: 28, timer: 1.05, maxTimer: 1.05, dmg: 58
-              });
-            }
-          } else {
-            const count = enraged ? 14 : 10;
-            for (let i = 0; i < count; i++) {
-              const sa = a + (Math.PI * 2 * i) / count;
-              spawnProj({
-                ownerId: b.id, isBoss: true, kind: 'bossOrb',
-                x: b.x, y: b.y, vx: Math.cos(sa) * 340, vy: Math.sin(sa) * 340,
-                radius: 9, dmg: 34, life: 1.9, color: '#ef4444'
-              });
-            }
-          }
-        } else if (b.id === 'cucumber') {
-          b.attackTimer = enraged ? 1.05 : 1.45;
-          if (b.patternIdx === 0) {
-            nearbyPlayers.forEach((pl) => {
-              telegraphs.push({ shape: 'circle', x: pl.x, y: pl.y, radius: 115, timer: 1.0, maxTimer: 1.0, dmg: 75, slow: true });
-            });
-          } else if (b.patternIdx === 1) {
-            const count = enraged ? 24 : 18;
-            for (let i = 0; i < count; i++) {
-              const sa = a + (Math.PI * 2 * i) / count;
-              spawnProj({
-                ownerId: b.id, isBoss: true, kind: 'seed',
-                x: b.x, y: b.y, vx: Math.cos(sa) * 430, vy: Math.sin(sa) * 430,
-                radius: 8, dmg: 50, life: 2.0, color: '#84cc16', slow: true
-              });
-            }
-          } else if (b.patternIdx === 2) {
-            for (let k = 0; k < 4; k++) {
-              const la = (enraged ? a : 0) + (Math.PI / 2) * k;
-              telegraphs.push({
-                shape: 'line', x: b.x, y: b.y,
-                x2: b.x + Math.cos(la) * 800, y2: b.y + Math.sin(la) * 800,
-                width: 36, timer: 1.05, maxTimer: 1.05, dmg: 85
-              });
-            }
-          } else {
-            b.x = target.x + (Math.random() * 80 - 40);
-            b.y = target.y + (Math.random() * 80 - 40);
-            telegraphs.push({ shape: 'circle', x: b.x, y: b.y, radius: 150, timer: 0.85, maxTimer: 0.85, dmg: 90, slow: true });
-          }
-        }
-      }
-    }
-  });
-
-  // 5. Projectiles & Collisions
-  for (let i = projectiles.length - 1; i >= 0; i--) {
-    const pr = projectiles[i];
-    pr.x += pr.vx * DT;
-    pr.y += pr.vy * DT;
-    pr.life -= DT;
-
-    if (pr.life <= 0 || pr.x < 0 || pr.x > WORLD_SIZE || pr.y < 0 || pr.y > WORLD_SIZE) {
-      projectiles.splice(i, 1);
-      continue;
-    }
-
-    let removeProj = false;
-
-    if (!pr.isBoss) {
-      const attacker = players[pr.ownerId];
-
-      // Check hitting F7 Crusher Pillar!
-      const cuc = bosses.find((b) => b.id === 'cucumber');
-      if (cuc && cuc.hp > 0 && cuc.crusher.active && Math.hypot(pr.x - cuc.crusher.x, pr.y - cuc.crusher.y) < 48) {
-        cuc.crusher.hp -= 1;
-        removeProj = true;
-        combatEvents.push({ type: 'dmg', x: cuc.crusher.x, y: cuc.crusher.y - 20, val: 'CRUSHER HIT!', color: '#38bdf8' });
-        if (cuc.crusher.hp <= 0) {
-          cuc.crusher.active = false;
-          combatEvents.push({ type: 'ring', x: cuc.crusher.x, y: cuc.crusher.y, radius: 220, color: '#4ade80' });
-          if (Math.hypot(cuc.x - cuc.crusher.x, cuc.y - cuc.crusher.y) < 230) {
-            cuc.shielded = false;
-            cuc.stunTimer = 6.5;
-            cuc.hp = Math.max(1, cuc.hp - 18000);
-            io.emit('chat', { name: 'F7 RAID', party: '', text: '💥 CRUSHED! Cucumber took 18,000 DMG & is STUNNED!' });
-          } else {
-            io.emit('chat', { name: 'F7 RAID', party: '', text: '❌ Missed the crush! Cucumber was too far from the pillar!' });
-            setTimeout(() => { if (cuc.phase === 2 && cuc.hp > 0) { cuc.crusher.active = true; cuc.crusher.hp = 3; } }, 6000);
-          }
-        }
-      }
-
-      // Hit Bosses
-      if (!removeProj) {
-        for (const b of bosses) {
-          if (b.hp > 0 && !pr.hitIds.has(b.id) && Math.hypot(pr.x - b.x, pr.y - b.y) < b.radius + pr.radius) {
-            pr.hitIds.add(b.id);
-            if (pr.poison) { b.poisonTimer = 4; b.poisonDmg = Math.max(8, Math.floor(pr.dmg * 0.45)); }
-            if (attacker) damageBoss(b, attacker, pr.dmg, pr.x, pr.y);
-            if (!pr.pierce) removeProj = true;
-            break;
-          }
-        }
-      }
-
-      // Hit Slayer Mobs
-      if (!removeProj) {
-        for (const m of mobs) {
-          if (m.hp > 0 && !pr.hitIds.has('m' + m.id) && Math.hypot(pr.x - m.x, pr.y - m.y) < 22 + pr.radius) {
-            pr.hitIds.add('m' + m.id);
-            if (pr.poison) { m.poisonTimer = 4; m.poisonDmg = Math.max(6, Math.floor(pr.dmg * 0.45)); }
-            if (attacker) damageMob(m, attacker, pr.dmg);
-            if (!pr.pierce) removeProj = true;
-            break;
-          }
-        }
-      }
-    }
-
-    // Hit Players (PvP or Boss projectiles)
-    if (!removeProj) {
-      for (const target of Object.values(players)) {
-        if (target.id === pr.ownerId || target.dashTime > 0 || pr.hitIds.has(target.id)) continue;
-        const isFriendly = !pr.isBoss && pr.party && target.party && pr.party === target.party;
-        const canHit = pr.isBoss || (pr.pvp && target.pvp && !isFriendly);
-
-        if (canHit && Math.hypot(pr.x - target.x, pr.y - target.y) < target.radius + pr.radius) {
-          pr.hitIds.add(target.id);
-          target.hp -= pr.dmg;
-          if (pr.slow) target.slowTimer = 1.8;
-          combatEvents.push({ type: 'dmg', x: target.x, y: target.y - 20, val: `-${pr.dmg}`, color: '#f87171' });
-          if (!pr.pierce) removeProj = true;
-
-          if (target.hp <= 0) {
-            respawnAtHub(target);
-            const attacker = players[pr.ownerId];
-            if (attacker && saves[attacker.token] && saves[target.token]) {
-              const victimProf = saves[target.token];
-              const bounty = Math.min(500, Math.floor(victimProf.purrs * 0.15));
-              victimProf.purrs = Math.max(0, victimProf.purrs - bounty);
-              saves[attacker.token].purrs += bounty + 100;
-              saves[attacker.token].lifetimePurrs += bounty + 100;
-              io.emit('chat', { name: 'PVP', party: '', text: `${attacker.name} defeated ${target.name} (+${bounty + 100} Purrs)!` });
-            }
-          }
-          break;
-        }
-      }
-    }
-
-    if (removeProj) projectiles.splice(i, 1);
-  }
-
-  // 6. Broadcast World State
-  io.emit('state', {
-    players: Object.values(players).map((p) => {
-      const prof = saves[p.token];
-      return {
-        id: p.id, name: p.name, catClass: p.catClass,
-        x: Math.round(p.x), y: Math.round(p.y), angle: p.angle,
-        hp: p.hp, maxHp: p.maxHp, pvp: p.pvp, party: p.party,
-        dashing: p.dashTime > 0, moving: p.moving, swing: p.swingAnim > 0,
-        slowed: p.slowTimer > 0,
-        equipped: prof ? prof.equipped : {},
-        cd: { dash: p.dashCd, sec: p.secondaryCd, ult: p.ultCd }
-      };
-    }),
-    bosses: bosses.map((b) => ({
-      id: b.id, tier: b.tier, name: b.name, x: Math.round(b.x), y: Math.round(b.y),
-      hp: b.hp, maxHp: b.maxHp, radius: b.radius, respawn: Math.ceil(b.respawnTimer),
-      suction: !!b.suctionActive,
-      shielded: !!b.shielded,
-      stunned: b.stunTimer > 0,
-      phase: b.phase || 1,
-      crystals: b.crystals || [],
-      laserPylon: b.laserPylon || null,
-      crusher: b.crusher || null
-    })),
-    mobs: mobs.map((m) => ({ x: Math.round(m.x), y: Math.round(m.y), kind: m.kind, name: m.name, hp: m.hp, maxHp: m.maxHp })),
-    burrows,
-    telegraphs: telegraphs.map((t) => ({
-      shape: t.shape, x: Math.round(t.x), y: Math.round(t.y),
-      x2: t.x2 ? Math.round(t.x2) : 0, y2: t.y2 ? Math.round(t.y2) : 0,
-      radius: t.radius, width: t.width, progress: 1 - t.timer / t.maxTimer
-    })),
-    projectiles: projectiles.map((pr) => ({
-      x: Math.round(pr.x), y: Math.round(pr.y), color: pr.color,
-      kind: pr.kind, radius: pr.radius, vx: pr.vx, vy: pr.vy
-    })),
-    events: combatEvents
-  });
-}, 1000 / TICK_RATE);
-
-function damageBoss(b, attacker, rawDmg, hx = b.x, hy = b.y) {
-  const isCrit = Math.random() < 0.2;
-  let finalDmg = isCrit ? Math.floor(rawDmg * 1.5) : rawDmg;
-
-  // F7 Shield reduces damage by 95% until broken!
-  if (b.id === 'cucumber' && b.shielded) {
-    finalDmg = Math.max(1, Math.floor(finalDmg * 0.05));
-    combatEvents.push({ type: 'dmg', x: hx, y: hy, val: `🛡️ -${finalDmg}`, color: '#94a3b8' });
-  } else {
-    combatEvents.push({
-      type: 'dmg', x: hx, y: hy,
-      val: isCrit ? `CRIT -${finalDmg}!` : `-${finalDmg}`,
-      color: isCrit ? '#fb923c' : '#fde047'
-    });
-  }
-
-  b.hp = Math.max(0, b.hp - finalDmg);
-  b.damageContributors[attacker.id] = (b.damageContributors[attacker.id] || 0) + finalDmg;
-
-  const prof = saves[attacker.token];
-  if (prof?.relics?.lifesteal > 0) {
-    const heal = Math.max(1, Math.floor(finalDmg * (prof.relics.lifesteal * 0.02)));
-    attacker.hp = Math.min(attacker.maxHp, attacker.hp + heal);
-  }
-
-  if (b.hp === 0) {
-    b.respawnTimer = 35;
-    combatEvents.push({ type: 'ring', x: b.x, y: b.y, radius: 240, color: '#fbbf24' });
-    Object.keys(b.damageContributors).forEach((pid) => {
-      const killer = players[pid];
-      if (killer && saves[killer.token]) {
-        const kProf = saves[killer.token];
-        const purrGain = Math.floor(b.reward * getGreedMult(kProf));
-        kProf.purrs += purrGain;
-        kProf.lifetimePurrs += purrGain;
-        kProf.goldenYarn += b.yarnReward;
-        const sock = io.sockets.sockets.get(pid);
-        if (sock) {
-          syncProfile(sock, kProf);
-          sock.emit('banner', `${b.name} DEFEATED! +${purrGain} Purrs & +${b.yarnReward} Golden Yarn!`);
-        }
-      }
-    });
-  }
-}
-
-function damageMob(m, attacker, rawDmg) {
-  m.hp -= rawDmg;
-  combatEvents.push({ type: 'dmg', x: m.x, y: m.y - 12, val: `-${rawDmg}`, color: '#fde047' });
-  if (m.hp <= 0) {
-    const prof = saves[attacker.token];
-    if (prof) {
-      const purrGain = Math.floor(m.purrs * getGreedMult(prof));
-      prof.purrs += purrGain;
-      prof.lifetimePurrs += purrGain;
-      prof.slayer.xp += m.xp;
-      if (prof.slayer.xp >= prof.slayer.nextXp) {
-        prof.slayer.xp -= prof.slayer.nextXp;
-        prof.slayer.level += 1;
-        prof.slayer.nextXp = Math.floor(prof.slayer.nextXp * 1.45);
-        const sock = io.sockets.sockets.get(attacker.id);
-        if (sock) sock.emit('banner', `⚔️ SLAYER LEVEL UP! Now Slayer Lv.${prof.slayer.level}!`);
-      }
-      const sock = io.sockets.sockets.get(attacker.id);
-      if (sock) syncProfile(sock, prof);
-    }
-  }
-}
-
-function respawnAtHub(p) {
-  dropCrystalIfCarrying(p);
-  p.hp = p.maxHp;
-  p.x = 2000 + (Math.random() * 140 - 70);
-  p.y = 2320;
-  p.pvp = false;
-  p.slowTimer = 0;
-  p.poisonTimer = 0;
-}
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Purr-fect Brawl v4 (CatBlock Edition) running on port ${PORT}`));
+    const p = players[socket
