@@ -11,15 +11,13 @@ resize();
 
 let myId = null;
 let worldSize = 4000;
-let state = { players: [], bosses: [], projectiles: [] };
+let state = { players: [], bosses: [], projectiles: [], telegraphs: [] };
 const input = { up: false, down: false, left: false, right: false, shooting: false, secondary: false, angle: 0 };
 
-// Client-side visual particles & floating numbers
 const particles = [];
 const floatingTexts = [];
 const shockRings = [];
 
-// Pre-generate static decorative tiles (grass tufts, cobblestones, flowers, pebbles)
 const props = [];
 for (let i = 0; i < 420; i++) {
   props.push({
@@ -30,6 +28,20 @@ for (let i = 0; i < 420; i++) {
 }
 
 let saveToken = localStorage.getItem('purrfect_brawl_token') || '';
+
+// Shop Tab Switching
+document.getElementById('tabPurrs').onclick = () => {
+  document.getElementById('tabPurrs').classList.add('active');
+  document.getElementById('tabYarn').classList.remove('active');
+  document.getElementById('panelPurrs').style.display = 'block';
+  document.getElementById('panelYarn').style.display = 'none';
+};
+document.getElementById('tabYarn').onclick = () => {
+  document.getElementById('tabYarn').classList.add('active');
+  document.getElementById('tabPurrs').classList.remove('active');
+  document.getElementById('panelYarn').style.display = 'block';
+  document.getElementById('panelPurrs').style.display = 'none';
+};
 
 document.getElementById('playBtn').onclick = () => {
   const name = document.getElementById('nameInput').value.trim() || 'StrayCat';
@@ -50,7 +62,7 @@ socket.on('joined', (data) => {
 
 socket.on('profileUpdate', (data) => updateHud(data));
 
-function updateHud({ profile, costs, pps }) {
+function updateHud({ profile, costs, relicCosts, pps }) {
   document.getElementById('purrsVal').textContent = profile.purrs.toLocaleString();
   document.getElementById('ppsVal').textContent = pps.toLocaleString();
   document.getElementById('yarnVal').textContent = profile.goldenYarn.toLocaleString();
@@ -63,7 +75,18 @@ function updateHud({ profile, costs, pps }) {
   document.getElementById('costHp').textContent = costs.hp.toLocaleString();
   document.getElementById('lvlSpeed').textContent = profile.upgrades.speed;
   document.getElementById('costSpeed').textContent = costs.speed.toLocaleString();
-  document.getElementById('prestigeBtn').disabled = profile.lifetimePurrs < 2500;
+  document.getElementById('prestigeBtn').disabled = profile.lifetimePurrs < 3000;
+
+  if (profile.relics && relicCosts) {
+    document.getElementById('lvlLifesteal').textContent = profile.relics.lifesteal;
+    document.getElementById('costLifesteal').textContent = relicCosts.lifesteal;
+    document.getElementById('lvlCdr').textContent = profile.relics.cdr;
+    document.getElementById('costCdr').textContent = relicCosts.cdr;
+    document.getElementById('lvlMultishot').textContent = profile.relics.multishot;
+    document.getElementById('costMultishot').textContent = relicCosts.multishot;
+    document.getElementById('lvlGreed').textContent = profile.relics.greed;
+    document.getElementById('costGreed').textContent = relicCosts.greed;
+  }
 }
 
 document.getElementById('upgShrine').onclick = () => socket.emit('buyUpgrade', 'shrine');
@@ -71,6 +94,12 @@ document.getElementById('upgDmg').onclick = () => socket.emit('buyUpgrade', 'dmg
 document.getElementById('upgHp').onclick = () => socket.emit('buyUpgrade', 'hp');
 document.getElementById('upgSpeed').onclick = () => socket.emit('buyUpgrade', 'speed');
 document.getElementById('prestigeBtn').onclick = () => socket.emit('prestige');
+
+document.getElementById('relLifesteal').onclick = () => socket.emit('buyRelic', 'lifesteal');
+document.getElementById('relCdr').onclick = () => socket.emit('buyRelic', 'cdr');
+document.getElementById('relMultishot').onclick = () => socket.emit('buyRelic', 'multishot');
+document.getElementById('relGreed').onclick = () => socket.emit('buyRelic', 'greed');
+
 document.getElementById('pvpBtn').onclick = () => socket.emit('togglePvp');
 document.getElementById('partyHud').onchange = (e) => socket.emit('setParty', e.target.value);
 
@@ -98,7 +127,6 @@ chatInput.addEventListener('keydown', (e) => {
   }
 });
 
-// Controls (WASD + Left Click + Right Click / E + Space + Q)
 window.addEventListener('keydown', (e) => {
   if (document.activeElement === chatInput || document.activeElement.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
@@ -140,7 +168,6 @@ setInterval(() => {
 socket.on('state', (serverState) => {
   state = serverState;
 
-  // Spawn visual effects from server combat events
   if (serverState.events) {
     serverState.events.forEach((ev) => {
       if (ev.type === 'dmg') {
@@ -173,7 +200,6 @@ socket.on('state', (serverState) => {
     btn.style.background = me.pvp ? '#ef4444' : '#22c55e';
     btn.style.color = '#fff';
 
-    // Update Cooldown HUD
     updateSlot('slotSec', 'cdSec', me.cd.sec);
     updateSlot('slotDash', 'cdDash', me.cd.dash);
     updateSlot('slotUlt', 'cdUlt', me.cd.ult);
@@ -194,12 +220,17 @@ function updateSlot(slotId, textId, cd) {
   }
 }
 
-// --- DETAILED ANIMATED PIXEL ART RENDERER ---
 function drawAnimatedCat(p, isMe, myParty, time) {
   ctx.save();
   ctx.translate(p.x, p.y);
 
-  // Dash afterimage trail
+  // Slowed Toxic Vine Ring
+  if (p.slowed) {
+    ctx.strokeStyle = '#84cc16';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-22, -22, 44, 44);
+  }
+
   if (p.dashing) {
     ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
     ctx.fillRect(-22, -22, 44, 44);
@@ -208,118 +239,84 @@ function drawAnimatedCat(p, isMe, myParty, time) {
     ctx.strokeRect(-24, -24, 48, 48);
   }
 
-  // Ground shadow
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.beginPath();
-  ctx.ellipse(0, 18, 18, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 18, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
 
   const walkBob = p.moving ? Math.sin(time * 16) * 3 : Math.sin(time * 4) * 1;
   const tailWag = Math.sin(time * (p.moving ? 14 : 5)) * 6;
   const facingLeft = Math.cos(p.angle) < 0;
 
-  // Animated Pixel Tail
   ctx.fillStyle = p.catClass === 'chonk' ? '#64748b' : p.catClass === 'calico' ? '#f43f5e' : '#d97706';
   const tailDir = facingLeft ? 1 : -1;
   ctx.fillRect(tailDir * 14, 2 + walkBob, tailDir * 8, 6);
   ctx.fillRect(tailDir * 20, -4 + walkBob + tailWag * 0.4, tailDir * 6, 8);
 
-  // Animated Little Paws (Walking cycle)
   const stepL = p.moving ? Math.sin(time * 16) * 4 : 0;
   const stepR = p.moving ? -Math.sin(time * 16) * 4 : 0;
   ctx.fillStyle = '#f8fafc';
   ctx.fillRect(-12, 12 + stepL, 7, 6);
   ctx.fillRect(5, 12 + stepR, 7, 6);
 
-  // Body & Head with Class Patterns
   ctx.save();
   ctx.translate(0, walkBob);
 
   const baseColor = p.catClass === 'chonk' ? '#94a3b8' : p.catClass === 'calico' ? '#fff7ed' : '#f59e0b';
   ctx.fillStyle = baseColor;
-
-  // Pointy Ears + Inner Pink
   ctx.fillRect(-15, -22, 9, 9);
   ctx.fillRect(6, -22, 9, 9);
   ctx.fillStyle = '#fda4af';
   ctx.fillRect(-13, -20, 5, 5);
   ctx.fillRect(8, -20, 5, 5);
 
-  // Main Chubby / Sleek Torso
   ctx.fillStyle = baseColor;
   const w = p.catClass === 'chonk' ? 36 : 32;
   ctx.fillRect(-w / 2, -15, w, 29);
 
-  // Class Markings & Accessories
   if (p.catClass === 'tabby') {
-    // Ninja Headband + Stripes
     ctx.fillStyle = '#b45309';
-    ctx.fillRect(-14, -4, 5, 3);
-    ctx.fillRect(9, -4, 5, 3);
+    ctx.fillRect(-14, -4, 5, 3); ctx.fillRect(9, -4, 5, 3);
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(-16, -13, 32, 4);
   } else if (p.catClass === 'calico') {
-    // Calico Patches + Mystic Wizard Hat Tip
     ctx.fillStyle = '#f97316';
     ctx.fillRect(-16, -15, 11, 10);
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(6, 2, 10, 11);
   } else if (p.catClass === 'chonk') {
-    // White Belly Patch
     ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(-10, 0, 20, 13);
   }
 
-  // Eyes (Blink occasionally)
   const blinking = Math.sin(time * 2.3 + p.x) > 0.98;
   ctx.fillStyle = '#0f172a';
   if (blinking) {
-    ctx.fillRect(-9, -6, 5, 2);
-    ctx.fillRect(4, -6, 5, 2);
+    ctx.fillRect(-9, -6, 5, 2); ctx.fillRect(4, -6, 5, 2);
   } else {
-    ctx.fillRect(-8, -8, 4, 5);
-    ctx.fillRect(4, -8, 4, 5);
+    ctx.fillRect(-8, -8, 4, 5); ctx.fillRect(4, -8, 4, 5);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-8, -8, 2, 2);
-    ctx.fillRect(4, -8, 2, 2);
+    ctx.fillRect(-8, -8, 2, 2); ctx.fillRect(4, -8, 2, 2);
   }
 
-  // Nose & Whiskers
   ctx.fillStyle = '#f43f5e';
   ctx.fillRect(-2, -1, 4, 3);
-  ctx.fillStyle = 'rgba(255,255,255,0.6)';
-  ctx.fillRect(-20, -2, 5, 1);
-  ctx.fillRect(15, -2, 5, 1);
-
   ctx.restore();
 
-  // Orbiting Weapon / Paw Swing Animation
+  // Weapon
   const weaponDist = p.swing ? 30 : 22;
-  const wx = Math.cos(p.angle) * weaponDist;
-  const wy = Math.sin(p.angle) * weaponDist;
   ctx.save();
-  ctx.translate(wx, wy);
+  ctx.translate(Math.cos(p.angle) * weaponDist, Math.sin(p.angle) * weaponDist);
   ctx.rotate(p.angle);
   if (p.catClass === 'tabby') {
-    // Pixel Kunai Blade
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(-4, -3, 14, 6);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-8, -2, 4, 4);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-4, -3, 14, 6);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(-8, -2, 4, 4);
   } else if (p.catClass === 'calico') {
-    // Mystic Star Wand
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(-6, -2, 12, 4);
-    ctx.fillStyle = '#f472b6';
-    ctx.fillRect(4, -5, 8, 10);
+    ctx.fillStyle = '#92400e'; ctx.fillRect(-6, -2, 12, 4);
+    ctx.fillStyle = '#f472b6'; ctx.fillRect(4, -5, 8, 10);
   } else {
-    // Spiked Paw Gauntlet
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(-5, -6, 12, 12);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-5, -6, 12, 12);
   }
   ctx.restore();
 
-  // Name & Party Tag
   ctx.font = '9px "Press Start 2P"';
   ctx.textAlign = 'center';
   const sameParty = !isMe && myParty && p.party === myParty;
@@ -327,7 +324,6 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   const tag = p.party ? `[${p.party}] ` : '';
   ctx.fillText(`${tag}${p.name}`, 0, -32);
 
-  // HP Bar
   ctx.fillStyle = '#090d16';
   ctx.fillRect(-22, 23, 44, 6);
   ctx.fillStyle = sameParty || isMe ? '#22c55e' : '#ef4444';
@@ -341,73 +337,75 @@ function drawBoss(b, time) {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '10px "Press Start 2P"';
     ctx.textAlign = 'center';
-    ctx.fillText(`${b.name} respawns in ${b.respawn}s`, b.x, b.y);
+    ctx.fillText(`[T${b.tier}] ${b.name} respawns in ${b.respawn}s`, b.x, b.y);
     return;
+  }
+
+  // Suction Vortex Visual for Robo-Vac
+  if (b.suction) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 260 - ((time * 220) % 200), 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   const hover = Math.sin(time * 5) * 4;
   ctx.save();
   ctx.translate(b.x, b.y + hover);
 
-  // Boss Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
   ctx.ellipse(0, b.radius + 6 - hover, b.radius * 0.9, 14, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (b.id === 'robovac') {
-    // Robo-Vac 9000 Sprite
     ctx.fillStyle = '#1e293b';
     ctx.beginPath(); ctx.arc(0, 0, b.radius, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5; ctx.stroke();
-    // Spinning Brushes
     ctx.rotate(time * 6);
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(-b.radius - 10, -4, (b.radius + 10) * 2, 8);
     ctx.fillRect(-4, -b.radius - 10, 8, (b.radius + 10) * 2);
     ctx.rotate(-time * 6);
-    // Angry Red Eye
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(-16, -10, 32, 12);
   } else if (b.id === 'cucumber') {
-    // Mega Cucumber Sprite
+    // APEX MEGA CUCUMBER
     ctx.fillStyle = '#15803d';
-    ctx.fillRect(-34, -b.radius, 68, b.radius * 2);
-    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4;
-    ctx.strokeRect(-34, -b.radius, 68, b.radius * 2);
-    // Bumps & Angry Eyes
+    ctx.fillRect(-42, -b.radius, 84, b.radius * 2);
+    ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 5;
+    ctx.strokeRect(-42, -b.radius, 84, b.radius * 2);
+    // Spikes & Glowing Aura
     ctx.fillStyle = '#166534';
-    ctx.fillRect(-24, -30, 10, 10); ctx.fillRect(14, 15, 10, 10);
+    ctx.fillRect(-30, -40, 12, 12); ctx.fillRect(18, 22, 12, 12);
     ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-18, -14, 10, 10); ctx.fillRect(8, -14, 10, 10);
+    ctx.fillRect(-22, -18, 12, 12); ctx.fillRect(10, -18, 12, 12);
     ctx.fillStyle = '#dc2626';
-    ctx.fillRect(-14, -10, 4, 4); ctx.fillRect(12, -10, 4, 4);
+    ctx.fillRect(-18, -14, 5, 5); ctx.fillRect(14, -14, 5, 5);
   } else {
-    // Alley King Raccoon Sprite
     ctx.fillStyle = '#475569';
     ctx.fillRect(-b.radius, -b.radius + 10, b.radius * 2, b.radius * 1.7);
-    // Bandit Mask
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-48, -18, 96, 22);
+    ctx.fillRect(-40, -16, 80, 20);
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-30, -12, 14, 10); ctx.fillRect(16, -12, 14, 10);
-    // Golden Trash Crown
+    ctx.fillRect(-24, -10, 12, 8); ctx.fillRect(12, -10, 12, 8);
     ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(-26, -b.radius - 10, 52, 18);
+    ctx.fillRect(-22, -b.radius - 8, 44, 16);
   }
 
   ctx.restore();
 
-  // Boss Nameplate & HP Bar
-  ctx.fillStyle = '#fca5a5';
+  const tierColors = { 1: '#fdba74', 2: '#7dd3fc', 3: '#bef264' };
+  ctx.fillStyle = tierColors[b.tier] || '#fca5a5';
   ctx.font = '11px "Press Start 2P"';
   ctx.textAlign = 'center';
-  ctx.fillText(`☠️ ${b.name}`, b.x, b.y - b.radius - 24);
+  ctx.fillText(`[TIER ${b.tier}] ${b.name}`, b.x, b.y - b.radius - 26);
 
   ctx.fillStyle = '#090d16';
-  ctx.fillRect(b.x - 65, b.y - b.radius - 16, 130, 10);
+  ctx.fillRect(b.x - 75, b.y - b.radius - 18, 150, 11);
   ctx.fillStyle = '#ef4444';
-  ctx.fillRect(b.x - 63, b.y - b.radius - 14, 126 * (b.hp / b.maxHp), 6);
+  ctx.fillRect(b.x - 73, b.y - b.radius - 16, 146 * (b.hp / b.maxHp), 7);
 }
 
 function drawMinimap(me) {
@@ -424,21 +422,18 @@ function drawMinimap(me) {
 
   const scale = size / worldSize;
 
-  // PvP Pit & Safe Hub dots
   ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
   ctx.beginPath(); ctx.arc(mx + 2000 * scale, my + 2000 * scale, 220 * scale, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
   ctx.fillRect(mx + 1850 * scale, my + 2280 * scale, 300 * scale, 200 * scale);
 
-  // Boss skulls
   state.bosses.forEach((b) => {
     if (b.hp > 0) {
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = b.tier === 3 ? '#84cc16' : b.tier === 2 ? '#38bdf8' : '#f97316';
       ctx.fillRect(mx + b.x * scale - 3, my + b.y * scale - 3, 6, 6);
     }
   });
 
-  // Players
   state.players.forEach((p) => {
     ctx.fillStyle = p.id === myId ? '#fde047' : (me.party && p.party === me.party) ? '#4ade80' : '#f8fafc';
     ctx.fillRect(mx + p.x * scale - 2, my + p.y * scale - 2, 4, 4);
@@ -457,23 +452,13 @@ function render(now) {
   ctx.save();
   ctx.translate(camX, camY);
 
-  // --- MULTI-BIOME ARENA FLOOR ---
-  // North-West: Robo-Vac Tech Courtyard
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(0, 0, 1700, 1700);
-  // North-East: Cucumber Zen Garden
-  ctx.fillStyle = '#166534';
-  ctx.fillRect(2300, 0, 1700, 1700);
-  // South: Alley King Cobblestone Slums
-  ctx.fillStyle = '#27272a';
-  ctx.fillRect(0, 2600, 4000, 1400);
+  // Biomes
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 1700, 1700);
+  ctx.fillStyle = '#166534'; ctx.fillRect(2300, 0, 1700, 1700);
+  ctx.fillStyle = '#27272a'; ctx.fillRect(0, 2600, 4000, 1400);
 
-  // World Border Wall
-  ctx.strokeStyle = '#ef4444';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(0, 0, worldSize, worldSize);
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8; ctx.strokeRect(0, 0, worldSize, worldSize);
 
-  // Pixel Grid & Decorative Props (only draw visible props)
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
   ctx.lineWidth = 2;
   const startX = Math.max(0, Math.floor((me.x - canvas.width) / 100) * 100);
@@ -499,19 +484,35 @@ function render(now) {
     }
   });
 
-  // Center Alley PvP Pit
+  // PvP Pit & Safe Hub
   ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
   ctx.beginPath(); ctx.arc(2000, 2000, 220, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4; ctx.stroke();
   ctx.fillStyle = '#fca5a5'; ctx.font = '11px "Press Start 2P"'; ctx.textAlign = 'center';
   ctx.fillText('⚔️ ALLEY PVP PIT ⚔️', 2000, 2000);
 
-  // Safe Sanctuary Hub
   ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
   ctx.fillRect(1850, 2280, 300, 200);
   ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(1850, 2280, 300, 200);
   ctx.fillStyle = '#7dd3fc';
   ctx.fillText('SAFE SANCTUARY HUB', 2000, 2385);
+
+  // --- TELEGRAPHED BOSS DANGER ZONES (Red Warning Indicators) ---
+  (state.telegraphs || []).forEach((tg) => {
+    ctx.save();
+    if (tg.shape === 'circle') {
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.15 + tg.progress * 0.35})`;
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
+      // Inner shrinking/growing fill indicator
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.radius * tg.progress, 0, Math.PI * 2); ctx.stroke();
+    } else if (tg.shape === 'line') {
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.3 + tg.progress * 0.6})`;
+      ctx.lineWidth = tg.width;
+      ctx.beginPath(); ctx.moveTo(tg.x, tg.y); ctx.lineTo(tg.x2, tg.y2); ctx.stroke();
+    }
+    ctx.restore();
+  });
 
   // Shockwave Rings
   for (let i = shockRings.length - 1; i >= 0; i--) {
@@ -519,25 +520,21 @@ function render(now) {
     r.life -= 0.016;
     if (r.life <= 0) { shockRings.splice(i, 1); continue; }
     const progress = 1 - r.life / 0.4;
-    ctx.strokeStyle = r.color;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, r.maxR * progress, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.strokeStyle = r.color; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.maxR * progress, 0, Math.PI * 2); ctx.stroke();
   }
 
   // Bosses
   state.bosses.forEach((b) => drawBoss(b, time));
 
-  // Projectiles with distinct shapes
+  // Projectiles
   state.projectiles.forEach((pr) => {
     ctx.save();
     ctx.translate(pr.x, pr.y);
     ctx.fillStyle = pr.color;
     if (pr.kind === 'shuriken') {
       ctx.rotate(time * 22);
-      ctx.fillRect(-8, -2, 16, 4);
-      ctx.fillRect(-2, -8, 4, 16);
+      ctx.fillRect(-8, -2, 16, 4); ctx.fillRect(-2, -8, 4, 16);
     } else if (pr.kind === 'shockwave') {
       ctx.rotate(Math.atan2(pr.vy, pr.vx));
       ctx.fillRect(-6, -16, 12, 32);
@@ -553,32 +550,27 @@ function render(now) {
   // Players
   state.players.forEach((p) => drawAnimatedCat(p, p.id === myId, me.party, time));
 
-  // Hit Particles
+  // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     const pt = particles[i];
-    pt.x += pt.vx * 0.016;
-    pt.y += pt.vy * 0.016;
-    pt.life -= 0.016;
+    pt.x += pt.vx * 0.016; pt.y += pt.vy * 0.016; pt.life -= 0.016;
     if (pt.life <= 0) { particles.splice(i, 1); continue; }
     ctx.fillStyle = pt.color;
     ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
   }
 
-  // Floating Damage & Heal Numbers
+  // Floating Texts
   ctx.font = '10px "Press Start 2P"';
   ctx.textAlign = 'center';
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
-    ft.y -= 38 * 0.016;
-    ft.life -= 0.016;
+    ft.y -= 38 * 0.016; ft.life -= 0.016;
     if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.val, ft.x, ft.y);
   }
 
   ctx.restore();
-
-  // Minimap Overlay
   drawMinimap(me);
   requestAnimationFrame(render);
 }
