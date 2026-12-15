@@ -19,14 +19,8 @@ const particles = [];
 const floatingTexts = [];
 const shockRings = [];
 
-const props = [];
-for (let i = 0; i < 420; i++) {
-  props.push({ x: (i * 9973) % 3920 + 40, y: (i * 7919) % 3920 + 40, kind: i % 4 });
-}
-
 let saveToken = localStorage.getItem('purrfect_brawl_token') || '';
 
-// 4-Tab Switching
 const tabs = ['Purrs', 'Inv', 'Craft', 'Yarn'];
 tabs.forEach((t) => {
   document.getElementById('tab' + t).onclick = () => {
@@ -65,9 +59,11 @@ function updateHud({ profile, costs, relicCosts, pps }) {
   document.getElementById('ppsVal').textContent = pps.toLocaleString();
   document.getElementById('yarnVal').textContent = profile.goldenYarn.toLocaleString();
 
-  if (profile.slayer) {
-    document.getElementById('slayerLvl').textContent = profile.slayer.level;
-    document.getElementById('slayerXp').textContent = `${profile.slayer.xp}/${profile.slayer.nextXp}`;
+  if (profile.slayers) {
+    document.getElementById('shdLvl').textContent = profile.slayers.shadow.level;
+    document.getElementById('shdXp').textContent = `${profile.slayers.shadow.xp}/${profile.slayers.shadow.nextXp}`;
+    document.getElementById('infLvl').textContent = profile.slayers.inferno.level;
+    document.getElementById('infXp').textContent = `${profile.slayers.inferno.xp}/${profile.slayers.inferno.nextXp}`;
   }
 
   document.getElementById('lvlShrine').textContent = profile.upgrades.shrine;
@@ -91,7 +87,6 @@ function updateHud({ profile, costs, relicCosts, pps }) {
     document.getElementById('costGreed').textContent = relicCosts.greed;
   }
 
-  // Render Inventory & Chimera Status
   document.getElementById('chimeraLvl').textContent = profile.chimeraLevel || 0;
   document.getElementById('chimeraBooks').textContent = profile.chimeraBooks || 0;
   document.getElementById('applyChimeraBtn').disabled = (profile.chimeraBooks || 0) <= 0 || (profile.chimeraLevel || 0) >= 2;
@@ -122,11 +117,12 @@ document.getElementById('upgSpeed').onclick = () => socket.emit('buyUpgrade', 's
 document.getElementById('prestigeBtn').onclick = () => socket.emit('prestige');
 document.getElementById('applyChimeraBtn').onclick = () => socket.emit('applyChimera');
 
-document.getElementById('craftGoggles').onclick = () => socket.emit('craftItem', 'shadow_goggles');
-document.getElementById('craftLivid').onclick = () => socket.emit('craftItem', 'livid_dagger');
-document.getElementById('craftEdrag').onclick = () => socket.emit('craftItem', 'ender_drag_pet');
-document.getElementById('craftWarden').onclick = () => socket.emit('craftItem', 'warden_helmet');
-document.getElementById('craftHyperion').onclick = () => socket.emit('craftItem', 'hyperion_claw');
+document.getElementById('craftGoggles').onclick = () => socket.emit('craftItem', 'astral_goggles');
+document.getElementById('craftShadowFang').onclick = () => socket.emit('craftItem', 'shadow_fang');
+document.getElementById('craftHellfire').onclick = () => socket.emit('craftItem', 'hellfire_cleaver');
+document.getElementById('craftPhoenix').onclick = () => socket.emit('craftItem', 'phoenix_pet');
+document.getElementById('craftAbyssal').onclick = () => socket.emit('craftItem', 'abyssal_crown');
+document.getElementById('craftAstraea').onclick = () => socket.emit('craftItem', 'starlight_astraea');
 
 document.getElementById('relLifesteal').onclick = () => socket.emit('buyRelic', 'lifesteal');
 document.getElementById('relCdr').onclick = () => socket.emit('buyRelic', 'cdr');
@@ -250,14 +246,15 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   ctx.save();
   ctx.translate(p.x, p.y);
 
-  // Orbiting Floating Pet!
+  // Floating Pet
   const petId = p.equipped?.pet;
   if (petId) {
     const petBob = Math.sin(time * 6) * 4;
     const px = -26, py = -22 + petBob;
-    ctx.fillStyle = petId === 'griffin_pet' ? '#eab308' : petId === 'ender_drag_pet' ? '#9333ea' : '#1e293b';
+    ctx.fillStyle = petId === 'griffin_pet' ? '#eab308' : petId === 'phoenix_pet' ? '#f97316' : '#1e293b';
     ctx.fillRect(px - 6, py - 6, 12, 12);
-    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = petId === 'phoenix_pet' ? '#fef08a' : '#fde047';
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(px - 6, py - 6, 12, 12);
   }
 
@@ -278,13 +275,11 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   const tailWag = Math.sin(time * (p.moving ? 14 : 5)) * 6;
   const facingLeft = Math.cos(p.angle) < 0;
 
-  // Tail
   ctx.fillStyle = p.catClass === 'chonk' ? '#64748b' : p.catClass === 'calico' ? '#f43f5e' : '#d97706';
   const tailDir = facingLeft ? 1 : -1;
   ctx.fillRect(tailDir * 14, 2 + walkBob, tailDir * 8, 6);
   ctx.fillRect(tailDir * 20, -4 + walkBob + tailWag * 0.4, tailDir * 6, 8);
 
-  // Paws
   const stepL = p.moving ? Math.sin(time * 16) * 4 : 0;
   const stepR = p.moving ? -Math.sin(time * 16) * 4 : 0;
   ctx.fillStyle = '#f8fafc';
@@ -306,26 +301,23 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   const w = p.catClass === 'chonk' ? 36 : 32;
   ctx.fillRect(-w / 2, -15, w, 29);
 
-  // --- VISIBLE EQUIPPED HELMET ON CAT ---
+  // Visible Helmet
   const helmId = p.equipped?.helmet;
-  if (helmId === 'warden_helmet') {
-    // Glowing Cyan Sculk Warden Crown & Horns!
+  if (helmId === 'abyssal_crown') {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(-18, -20, 36, 9);
     ctx.fillStyle = '#06b6d4';
-    ctx.fillRect(-22, -28, 6, 12); // Left Warden Horn
-    ctx.fillRect(16, -28, 6, 12);  // Right Warden Horn
-    ctx.fillRect(-10, -18, 20, 4); // Glowing Core
-  } else if (helmId === 'shadow_goggles') {
-    // Wither Goggles
-    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-22, -28, 6, 12);
+    ctx.fillRect(16, -28, 6, 12);
+    ctx.fillRect(-10, -18, 20, 4);
+  } else if (helmId === 'astral_goggles') {
+    ctx.fillStyle = '#1e1b4b';
     ctx.fillRect(-16, -13, 32, 7);
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#818cf8';
     ctx.fillRect(-11, -12, 8, 5);
     ctx.fillRect(3, -12, 8, 5);
   }
 
-  // Eyes
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(-8, -7, 4, 5); ctx.fillRect(4, -7, 4, 5);
   ctx.fillStyle = '#ffffff';
@@ -334,19 +326,45 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   ctx.fillRect(-2, -1, 4, 3);
   ctx.restore();
 
-  // --- VISIBLE EQUIPPED WEAPON ---
+  // --- VISIBLE EQUIPPED WEAPON (Including Galaxy Starlight Astraea with Yellow Eye Handle!) ---
   const wepId = p.equipped?.weapon;
-  const weaponDist = p.swing ? 32 : 23;
+  const weaponDist = p.swing ? 33 : 24;
   ctx.save();
   ctx.translate(Math.cos(p.angle) * weaponDist, Math.sin(p.angle) * weaponDist);
   ctx.rotate(p.angle);
-  if (wepId === 'hyperion_claw') {
-    // Glowing Wither Blade (Hyperion!)
-    ctx.fillStyle = '#f43f5e';
-    ctx.fillRect(-4, -4, 22, 8);
+
+  if (wepId === 'starlight_astraea') {
+    // Deep Space / Galaxy Blade (Dark Indigo + Purple Nebula + Twinkling Stars)
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(-2, -5, 26, 10);
+    ctx.fillStyle = '#6366f1';
+    ctx.fillRect(2, -3, 20, 6);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(6, -2, 12, 4);
+    // Twinkling White Galaxy Stars on Blade
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(5, -3, 2, 2);
+    ctx.fillRect(14, 1, 2, 2);
+    ctx.fillRect(19, -2, 2, 2);
+
+    // Ornate Guard & Handle with Glowing YELLOW EYE in the Center!
+    ctx.fillStyle = '#312e81';
+    ctx.fillRect(-8, -8, 6, 16); // Crossguard
+    ctx.fillRect(-14, -3, 6, 6); // Pommel
+    // Glowing Yellow Eye in center of Handle/Guard
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-7, -3, 5, 6);
+    ctx.fillStyle = '#090d16'; // Slit Pupil
+    ctx.fillRect(-5, -2, 2, 4);
+  } else if (wepId === 'hellfire_cleaver') {
+    // Flaming Inferno Cleaver
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(-3, -4, 21, 8);
     ctx.fillStyle = '#fde047';
-    ctx.fillRect(-8, -6, 6, 12);
-  } else if (wepId === 'livid_dagger') {
+    ctx.fillRect(0, -2, 16, 4);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-8, -5, 5, 10);
+  } else if (wepId === 'shadow_fang') {
     ctx.fillStyle = '#a855f7';
     ctx.fillRect(-4, -3, 18, 6);
   } else {
@@ -377,9 +395,7 @@ function drawBoss(b, time) {
     return;
   }
 
-  // F7 CUCUMBER MECHANICS RENDERING (Crystals, Laser Pylon, Crusher Pillar)
   if (b.id === 'cucumber') {
-    // Laser Pylon
     if (b.laserPylon) {
       ctx.fillStyle = '#0284c7';
       ctx.fillRect(b.laserPylon.x - 24, b.laserPylon.y - 24, 48, 48);
@@ -389,7 +405,6 @@ function drawBoss(b, time) {
       ctx.fillText(`LASER PYLON (${b.laserPylon.charged}/2)`, b.laserPylon.x, b.laserPylon.y - 32);
     }
 
-    // Energy Crystals
     (b.crystals || []).forEach((c) => {
       if (!c.active) return;
       ctx.save();
@@ -406,10 +421,8 @@ function drawBoss(b, time) {
       }
     });
 
-    // Crusher Pillar (Phase 2)
     if (b.crusher && b.crusher.active) {
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.45)';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.45)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(b.crusher.x, b.crusher.y, 210, 0, Math.PI * 2); ctx.stroke();
 
       ctx.fillStyle = '#334155';
@@ -477,141 +490,5 @@ function drawMinimap(me) {
   ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; ctx.strokeRect(mx, my, size, size);
   const scale = size / worldSize;
 
-  // Safe Hub
   ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
-  ctx.fillRect(mx + 1850 * scale, my + 2240 * scale, 300 * scale, 200 * scale);
-
-  // Diana Burrows (Gold dots)
-  (state.burrows || []).forEach((br) => {
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(mx + br.x * scale - 2, my + br.y * scale - 2, 4, 4);
-  });
-
-  // Bosses
-  state.bosses.forEach((b) => {
-    if (b.hp > 0) {
-      ctx.fillStyle = b.tier === 3 ? '#84cc16' : b.tier === 2 ? '#38bdf8' : '#f97316';
-      ctx.fillRect(mx + b.x * scale - 3, my + b.y * scale - 3, 6, 6);
-    }
-  });
-
-  // Players
-  state.players.forEach((p) => {
-    ctx.fillStyle = p.id === myId ? '#fde047' : (me.party && p.party === me.party) ? '#4ade80' : '#f8fafc';
-    ctx.fillRect(mx + p.x * scale - 2, my + p.y * scale - 2, 4, 4);
-  });
-}
-
-function render(now) {
-  const time = now * 0.001;
-  ctx.fillStyle = '#14532d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  const me = state.players.find((p) => p.id === myId) || { x: 2000, y: 2320, party: '' };
-  const camX = canvas.width / 2 - me.x;
-  const camY = canvas.height / 2 - me.y;
-
-  ctx.save();
-  ctx.translate(camX, camY);
-
-  // Biomes
-  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 1700, 1700);
-  ctx.fillStyle = '#166534'; ctx.fillRect(2300, 0, 1700, 1700);
-  ctx.fillStyle = '#27272a'; ctx.fillRect(0, 2600, 4000, 1400);
-
-  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8; ctx.strokeRect(0, 0, worldSize, worldSize);
-
-  // Safe Sanctuary Hub
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-  ctx.fillRect(1850, 2240, 300, 200);
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(1850, 2240, 300, 200);
-  ctx.fillStyle = '#7dd3fc'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
-  ctx.fillText('SAFE SANCTUARY HUB', 2000, 2345);
-
-  // Diana Mythological Burrows
-  (state.burrows || []).forEach((br) => {
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
-    ctx.beginPath(); ctx.arc(br.x, br.y, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#fde047'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center';
-    ctx.fillText('🦅 BURROW [E]', br.x, br.y - 32);
-  });
-
-  // Slayer Mobs
-  (state.mobs || []).forEach((m) => {
-    ctx.fillStyle = m.kind === 'voidling' ? '#581c87' : '#713f12';
-    ctx.fillRect(m.x - 16, m.y - 16, 32, 32);
-    ctx.strokeStyle = m.kind === 'voidling' ? '#c084fc' : '#f59e0b';
-    ctx.lineWidth = 2; ctx.strokeRect(m.x - 16, m.y - 16, 32, 32);
-    ctx.fillStyle = '#e2e8f0'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
-    ctx.fillText(m.name, m.x, m.y - 24);
-    ctx.fillStyle = '#090d16'; ctx.fillRect(m.x - 18, m.y + 20, 36, 5);
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(m.x - 17, m.y + 21, 34 * (m.hp / m.maxHp), 3);
-  });
-
-  // Telegraphs
-  (state.telegraphs || []).forEach((tg) => {
-    ctx.save();
-    if (tg.shape === 'circle') {
-      ctx.fillStyle = `rgba(239, 68, 68, ${0.15 + tg.progress * 0.35})`;
-      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
-    } else if (tg.shape === 'line') {
-      ctx.strokeStyle = `rgba(239, 68, 68, ${0.3 + tg.progress * 0.6})`;
-      ctx.lineWidth = tg.width;
-      ctx.beginPath(); ctx.moveTo(tg.x, tg.y); ctx.lineTo(tg.x2, tg.y2); ctx.stroke();
-    }
-    ctx.restore();
-  });
-
-  // Shockwaves
-  for (let i = shockRings.length - 1; i >= 0; i--) {
-    const r = shockRings[i];
-    r.life -= 0.016;
-    if (r.life <= 0) { shockRings.splice(i, 1); continue; }
-    ctx.strokeStyle = r.color; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(r.x, r.y, r.maxR * (1 - r.life / 0.42), 0, Math.PI * 2); ctx.stroke();
-  }
-
-  state.bosses.forEach((b) => drawBoss(b, time));
-
-  state.projectiles.forEach((pr) => {
-    ctx.save();
-    ctx.translate(pr.x, pr.y);
-    ctx.fillStyle = pr.color;
-    if (pr.kind === 'shuriken') {
-      ctx.rotate(time * 22);
-      ctx.fillRect(-8, -2, 16, 4); ctx.fillRect(-2, -8, 4, 16);
-    } else if (pr.kind === 'shockwave') {
-      ctx.rotate(Math.atan2(pr.vy, pr.vx));
-      ctx.fillRect(-6, -16, 12, 32);
-    } else if (pr.kind === 'yarn') {
-      ctx.beginPath(); ctx.arc(0, 0, pr.radius, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillRect(-pr.radius, -pr.radius, pr.radius * 2, pr.radius * 2);
-    }
-    ctx.restore();
-  });
-
-  state.players.forEach((p) => drawAnimatedCat(p, p.id === myId, me.party, time));
-
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const pt = particles[i];
-    pt.x += pt.vx * 0.016; pt.y += pt.vy * 0.016; pt.life -= 0.016;
-    if (pt.life <= 0) { particles.splice(i, 1); continue; }
-    ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
-  }
-
-  ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
-  for (let i = floatingTexts.length - 1; i >= 0; i--) {
-    const ft = floatingTexts[i];
-    ft.y -= 38 * 0.016; ft.life -= 0.016;
-    if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
-    ctx.fillStyle = ft.color; ctx.fillText(ft.val, ft.x, ft.y);
-  }
-
-  ctx.restore();
-  drawMinimap(me);
-  requestAnimationFrame(render);
-}
-requestAnimationFrame(render);
+  ctx.fillRect(mx + 1850 * scale, my + 2240 * scale
