@@ -513,4 +513,210 @@ function drawBoss(b, time) {
       ctx.restore();
       if (!c.carrierId) {
         ctx.fillStyle = '#bae6fd'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center';
-        ctx.fillText('💎 CRYSTAL [E]', c.x, c.y -
+        ctx.fillText('💎 CRYSTAL [E]', c.x, c.y - 24);
+      }
+    });
+
+    if (b.crusher && b.crusher.active) {
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.45)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(b.crusher.x, b.crusher.y, 210, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(b.crusher.x - 32, b.crusher.y - 32, 64, 64);
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4;
+      ctx.strokeRect(b.crusher.x - 32, b.crusher.y - 32, 64, 64);
+      ctx.fillStyle = '#4ade80'; ctx.font = '9px "Press Start 2P"'; ctx.textAlign = 'center';
+      ctx.fillText(`⬇️ CRUSHER (${b.crusher.hp} HITS)`, b.crusher.x, b.crusher.y - 42);
+    }
+  }
+
+  if (b.suction) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 260 - ((time * 220) % 200), 0, Math.PI * 2); ctx.stroke();
+  }
+
+  const hover = b.stunned ? 0 : Math.sin(time * 5) * 4;
+  ctx.save();
+  ctx.translate(b.x, b.y + hover);
+
+  if (b.id === 'robovac') {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(0, 0, b.radius, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.rotate(time * 6);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-b.radius - 10, -4, (b.radius + 10) * 2, 8);
+    ctx.fillRect(-4, -b.radius - 10, 8, (b.radius + 10) * 2);
+    ctx.rotate(-time * 6);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(-16, -10, 32, 12);
+  } else if (b.id === 'cucumber') {
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(-44, -b.radius, 88, b.radius * 2);
+    ctx.strokeStyle = b.shielded ? '#38bdf8' : '#84cc16';
+    ctx.lineWidth = b.shielded ? 8 : 5;
+    ctx.strokeRect(-44, -b.radius, 88, b.radius * 2);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-22, -18, 12, 12); ctx.fillRect(10, -18, 12, 12);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-18, -14, 5, 5); ctx.fillRect(14, -14, 5, 5);
+  } else {
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-b.radius, -b.radius + 10, b.radius * 2, b.radius * 1.7);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-40, -16, 80, 20);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(-24, -10, 12, 8); ctx.fillRect(12, -10, 12, 8);
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(-22, -b.radius - 8, 44, 16);
+  }
+  ctx.restore();
+
+  ctx.fillStyle = b.stunned ? '#38bdf8' : b.shielded && b.id === 'cucumber' ? '#7dd3fc' : '#bef264';
+  ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
+  const statusTxt = b.stunned ? ' [STUNNED!]' : (b.id === 'cucumber' && b.shielded) ? ` [SHIELDED - P${b.phase}]` : '';
+  ctx.fillText(`${b.name}${statusTxt}`, b.x, b.y - b.radius - 26);
+
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(b.x - 80, b.y - b.radius - 18, 160, 11);
+  ctx.fillStyle = b.shielded && b.id === 'cucumber' ? '#38bdf8' : '#ef4444';
+  ctx.fillRect(b.x - 78, b.y - b.radius - 16, 156 * (b.hp / b.maxHp), 7);
+}
+
+function drawMinimap(me) {
+  const isMobile = window.innerWidth <= 900;
+  const size = isMobile ? 96 : 140;
+  const pad = 10;
+  const mx = canvas.width - size - pad;
+  const my = isMobile ? 48 : canvas.height - size - pad;
+  ctx.fillStyle = 'rgba(9, 13, 22, 0.85)'; ctx.fillRect(mx, my, size, size);
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.strokeRect(mx, my, size, size);
+  const scale = size / worldSize;
+
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
+  ctx.fillRect(mx + 1850 * scale, my + 2240 * scale, 300 * scale, 200 * scale);
+
+  (state.burrows || []).forEach((br) => {
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(mx + br.x * scale - 2, my + br.y * scale - 2, 4, 4);
+  });
+
+  state.bosses.forEach((b) => {
+    if (b.hp > 0) {
+      ctx.fillStyle = b.tier === 3 ? '#84cc16' : b.tier === 2 ? '#38bdf8' : '#f97316';
+      ctx.fillRect(mx + b.x * scale - 3, my + b.y * scale - 3, 6, 6);
+    }
+  });
+
+  state.players.forEach((p) => {
+    ctx.fillStyle = p.id === myId ? '#fde047' : (me.party && p.party === me.party) ? '#4ade80' : '#f8fafc';
+    ctx.fillRect(mx + p.x * scale - 2, my + p.y * scale - 2, 4, 4);
+  });
+}
+
+function render(now) {
+  const time = now * 0.001;
+  ctx.fillStyle = '#14532d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const me = state.players.find((p) => p.id === myId) || { x: 2000, y: 2320, party: '' };
+  const camX = canvas.width / 2 - me.x;
+  const camY = canvas.height / 2 - me.y;
+
+  ctx.save();
+  ctx.translate(camX, camY);
+
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, 1700, 1700);
+  ctx.fillStyle = '#166534'; ctx.fillRect(2300, 0, 1700, 1700);
+  ctx.fillStyle = '#1e1b4b'; ctx.fillRect(0, 2600, 2000, 1400);
+  ctx.fillStyle = '#431407'; ctx.fillRect(2000, 2600, 2000, 1400);
+
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8; ctx.strokeRect(0, 0, worldSize, worldSize);
+
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+  ctx.fillRect(1850, 2240, 300, 200);
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(1850, 2240, 300, 200);
+  ctx.fillStyle = '#7dd3fc'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
+  ctx.fillText('SAFE SANCTUARY HUB', 2000, 2345);
+
+  (state.burrows || []).forEach((br) => {
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+    ctx.beginPath(); ctx.arc(br.x, br.y, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center';
+    ctx.fillText('🦅 SUN BURROW [E]', br.x, br.y - 32);
+  });
+
+  (state.mobs || []).forEach((m) => {
+    const isInf = m.slayerType === 'inferno';
+    ctx.fillStyle = isInf ? '#9a3412' : '#3b0764';
+    ctx.fillRect(m.x - 16, m.y - 16, 32, 32);
+    ctx.strokeStyle = isInf ? '#f97316' : '#c084fc';
+    ctx.lineWidth = 2; ctx.strokeRect(m.x - 16, m.y - 16, 32, 32);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '7px "Press Start 2P"'; ctx.textAlign = 'center';
+    ctx.fillText(m.name, m.x, m.y - 24);
+    ctx.fillStyle = '#090d16'; ctx.fillRect(m.x - 18, m.y + 20, 36, 5);
+    ctx.fillStyle = isInf ? '#f97316' : '#a855f7';
+    ctx.fillRect(m.x - 17, m.y + 21, 34 * (m.hp / m.maxHp), 3);
+  });
+
+  (state.telegraphs || []).forEach((tg) => {
+    ctx.save();
+    if (tg.shape === 'circle') {
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.15 + tg.progress * 0.35})`;
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.stroke();
+    } else if (tg.shape === 'line') {
+      ctx.strokeStyle = `rgba(239, 68, 68, ${0.3 + tg.progress * 0.6})`;
+      ctx.lineWidth = tg.width;
+      ctx.beginPath(); ctx.moveTo(tg.x, tg.y); ctx.lineTo(tg.x2, tg.y2); ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  for (let i = shockRings.length - 1; i >= 0; i--) {
+    const r = shockRings[i];
+    r.life -= 0.016;
+    if (r.life <= 0) { shockRings.splice(i, 1); continue; }
+    ctx.strokeStyle = r.color; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.maxR * (1 - r.life / 0.42), 0, Math.PI * 2); ctx.stroke();
+  }
+
+  state.bosses.forEach((b) => drawBoss(b, time));
+
+  state.projectiles.forEach((pr) => {
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    ctx.fillStyle = pr.color;
+    if (pr.kind === 'shuriken') {
+      ctx.rotate(time * 22);
+      ctx.fillRect(-8, -2, 16, 4); ctx.fillRect(-2, -8, 4, 16);
+    } else if (pr.kind === 'shockwave') {
+      ctx.rotate(Math.atan2(pr.vy, pr.vx));
+      ctx.fillRect(-6, -16, 12, 32);
+    } else if (pr.kind === 'yarn') {
+      ctx.beginPath(); ctx.arc(0, 0, pr.radius, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillRect(-pr.radius, -pr.radius, pr.radius * 2, pr.radius * 2);
+    }
+    ctx.restore();
+  });
+
+  state.players.forEach((p) => drawAnimatedCat(p, p.id === myId, me.party, time));
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * 0.016; pt.y += pt.vy * 0.016; pt.life -= 0.016;
+    if (pt.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+  }
+
+  ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 38 * 0.016; ft.life -= 0.016;
+    if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
+    ctx.fillStyle = ft.color; ctx.fillText(ft.val, ft.x, ft.y);
+  }
+
+  ctx.restore();
+  drawMinimap(me);
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
