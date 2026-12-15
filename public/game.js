@@ -31,6 +31,14 @@ tabs.forEach((t) => {
   };
 });
 
+// Mobile Shop/Gear Drawer Toggle
+const toggleMenuBtn = document.getElementById('toggleMenuBtn');
+const hudRight = document.getElementById('hudRight');
+toggleMenuBtn.onclick = () => {
+  hudRight.classList.toggle('open');
+  toggleMenuBtn.textContent = hudRight.classList.contains('open') ? '✖ CLOSE' : '🎒 SHOP / GEAR';
+};
+
 document.getElementById('playBtn').onclick = () => {
   const name = document.getElementById('nameInput').value.trim() || 'StrayCat';
   const catClass = document.getElementById('classSelect').value;
@@ -109,7 +117,7 @@ function updateHud({ profile, costs, relicCosts, pps }) {
   });
 }
 
-// Button Bindings
+// Upgrade & Craft Bindings
 document.getElementById('upgShrine').onclick = () => socket.emit('buyUpgrade', 'shrine');
 document.getElementById('upgDmg').onclick = () => socket.emit('buyUpgrade', 'dmg');
 document.getElementById('upgHp').onclick = () => socket.emit('buyUpgrade', 'hp');
@@ -156,6 +164,7 @@ chatInput.addEventListener('keydown', (e) => {
   }
 });
 
+// --- DESKTOP KEYBOARD & MOUSE ---
 window.addEventListener('keydown', (e) => {
   if (document.activeElement === chatInput || document.activeElement.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
@@ -189,6 +198,95 @@ window.addEventListener('mouseup', (e) => {
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// --- MOBILE MULTI-TOUCH TWIN-STICKS & BUTTONS ---
+function setupJoystick(baseId, knobId, onMove, onEnd) {
+  const base = document.getElementById(baseId);
+  const knob = document.getElementById(knobId);
+  let activeTouchId = null;
+  const maxDist = 42;
+
+  function updateStick(clientX, clientY) {
+    const rect = base.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxDist) {
+      dx = (dx / dist) * maxDist;
+      dy = (dy / dist) * maxDist;
+    }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    onMove(dx, dy, dist);
+  }
+
+  base.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (activeTouchId !== null) return;
+    const t = e.changedTouches[0];
+    activeTouchId = t.identifier;
+    updateStick(t.clientX, t.clientY);
+  }, { passive: false });
+
+  window.addEventListener('touchmove', (e) => {
+    if (activeTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === activeTouchId) {
+        updateStick(t.clientX, t.clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  function handleEnd(e) {
+    if (activeTouchId === null) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === activeTouchId) {
+        activeTouchId = null;
+        knob.style.transform = 'translate(0px, 0px)';
+        onEnd();
+        break;
+      }
+    }
+  }
+  window.addEventListener('touchend', handleEnd);
+  window.addEventListener('touchcancel', handleEnd);
+}
+
+// Left Stick: Movement
+setupJoystick('moveBase', 'moveKnob', (dx, dy, dist) => {
+  const deadzone = 10;
+  input.left = dx < -deadzone;
+  input.right = dx > deadzone;
+  input.up = dy < -deadzone;
+  input.down = dy > deadzone;
+  if (!input.shooting && dist > deadzone) {
+    input.angle = Math.atan2(dy, dx);
+  }
+}, () => {
+  input.up = input.down = input.left = input.right = false;
+});
+
+// Right Stick: Aim & Auto-Fire
+setupJoystick('aimBase', 'aimKnob', (dx, dy, dist) => {
+  if (dist > 8) {
+    input.angle = Math.atan2(dy, dx);
+    input.shooting = true;
+  }
+}, () => {
+  input.shooting = false;
+});
+
+// Mobile Skill Buttons
+const mBtnSec = document.getElementById('mBtnSec');
+mBtnSec.addEventListener('touchstart', (e) => { e.preventDefault(); input.secondary = true; }, { passive: false });
+mBtnSec.addEventListener('touchend', (e) => { e.preventDefault(); input.secondary = false; }, { passive: false });
+
+document.getElementById('mBtnDash').addEventListener('touchstart', (e) => { e.preventDefault(); socket.emit('dash'); }, { passive: false });
+document.getElementById('mBtnUlt').addEventListener('touchstart', (e) => { e.preventDefault(); socket.emit('ability'); }, { passive: false });
+document.getElementById('mBtnDig').addEventListener('touchstart', (e) => { e.preventDefault(); socket.emit('interact'); }, { passive: false });
+
 setInterval(() => {
   if (myId) socket.emit('input', input);
 }, 33);
@@ -218,27 +316,30 @@ socket.on('state', (serverState) => {
   const me = state.players.find((p) => p.id === myId);
   if (me) {
     const btn = document.getElementById('pvpBtn');
-    btn.textContent = me.pvp ? '⚔️ CLAWS OUT (PVP)' : '☮️ PEACEFUL';
+    btn.textContent = me.pvp ? '⚔️ PVP ON' : '☮️ PEACE';
     btn.style.background = me.pvp ? '#ef4444' : '#22c55e';
     btn.style.color = '#fff';
 
-    updateSlot('slotSec', 'cdSec', me.cd.sec);
-    updateSlot('slotDash', 'cdDash', me.cd.dash);
-    updateSlot('slotUlt', 'cdUlt', me.cd.ult);
+    updateSlot('slotSec', 'cdSec', 'mCdSec', me.cd.sec);
+    updateSlot('slotDash', 'cdDash', 'mCdDash', me.cd.dash);
+    updateSlot('slotUlt', 'cdUlt', 'mCdUlt', me.cd.ult);
   }
 });
 
-function updateSlot(slotId, textId, cd) {
+function updateSlot(slotId, textId, mobileTextId, cd) {
   const el = document.getElementById(slotId);
   const txt = document.getElementById(textId);
+  const mTxt = document.getElementById(mobileTextId);
   if (cd > 0.05) {
     el.classList.remove('ready');
     txt.textContent = `${cd.toFixed(1)}s`;
     txt.style.color = '#94a3b8';
+    if (mTxt) mTxt.textContent = `${cd.toFixed(1)}s`;
   } else {
     el.classList.add('ready');
     txt.textContent = 'READY';
     txt.style.color = '#4ade80';
+    if (mTxt) mTxt.textContent = 'OK';
   }
 }
 
@@ -326,7 +427,7 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   ctx.fillRect(-2, -1, 4, 3);
   ctx.restore();
 
-  // --- VISIBLE EQUIPPED WEAPON (Including Galaxy Starlight Astraea with Yellow Eye Handle!) ---
+  // Visible Weapon (Galaxy Starlight Astraea with Yellow Eye Handle)
   const wepId = p.equipped?.weapon;
   const weaponDist = p.swing ? 33 : 24;
   ctx.save();
@@ -334,30 +435,25 @@ function drawAnimatedCat(p, isMe, myParty, time) {
   ctx.rotate(p.angle);
 
   if (wepId === 'starlight_astraea') {
-    // Deep Space / Galaxy Blade (Dark Indigo + Purple Nebula + Twinkling Stars)
     ctx.fillStyle = '#1e1b4b';
     ctx.fillRect(-2, -5, 26, 10);
     ctx.fillStyle = '#6366f1';
     ctx.fillRect(2, -3, 20, 6);
     ctx.fillStyle = '#c084fc';
     ctx.fillRect(6, -2, 12, 4);
-    // Twinkling White Galaxy Stars on Blade
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(5, -3, 2, 2);
     ctx.fillRect(14, 1, 2, 2);
     ctx.fillRect(19, -2, 2, 2);
 
-    // Ornate Guard & Handle with Glowing YELLOW EYE in the Center!
     ctx.fillStyle = '#312e81';
-    ctx.fillRect(-8, -8, 6, 16); // Crossguard
-    ctx.fillRect(-14, -3, 6, 6); // Pommel
-    // Glowing Yellow Eye in center of Handle/Guard
+    ctx.fillRect(-8, -8, 6, 16);
+    ctx.fillRect(-14, -3, 6, 6);
     ctx.fillStyle = '#facc15';
     ctx.fillRect(-7, -3, 5, 6);
-    ctx.fillStyle = '#090d16'; // Slit Pupil
+    ctx.fillStyle = '#090d16';
     ctx.fillRect(-5, -2, 2, 4);
   } else if (wepId === 'hellfire_cleaver') {
-    // Flaming Inferno Cleaver
     ctx.fillStyle = '#ea580c';
     ctx.fillRect(-3, -4, 21, 8);
     ctx.fillStyle = '#fde047';
@@ -417,78 +513,4 @@ function drawBoss(b, time) {
       ctx.restore();
       if (!c.carrierId) {
         ctx.fillStyle = '#bae6fd'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'center';
-        ctx.fillText('💎 CRYSTAL [E]', c.x, c.y - 24);
-      }
-    });
-
-    if (b.crusher && b.crusher.active) {
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.45)'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(b.crusher.x, b.crusher.y, 210, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(b.crusher.x - 32, b.crusher.y - 32, 64, 64);
-      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4;
-      ctx.strokeRect(b.crusher.x - 32, b.crusher.y - 32, 64, 64);
-      ctx.fillStyle = '#4ade80'; ctx.font = '9px "Press Start 2P"'; ctx.textAlign = 'center';
-      ctx.fillText(`⬇️ CRUSHER (${b.crusher.hp} HITS)`, b.crusher.x, b.crusher.y - 42);
-    }
-  }
-
-  if (b.suction) {
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(b.x, b.y, 260 - ((time * 220) % 200), 0, Math.PI * 2); ctx.stroke();
-  }
-
-  const hover = b.stunned ? 0 : Math.sin(time * 5) * 4;
-  ctx.save();
-  ctx.translate(b.x, b.y + hover);
-
-  if (b.id === 'robovac') {
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath(); ctx.arc(0, 0, b.radius, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.rotate(time * 6);
-    ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(-b.radius - 10, -4, (b.radius + 10) * 2, 8);
-    ctx.fillRect(-4, -b.radius - 10, 8, (b.radius + 10) * 2);
-    ctx.rotate(-time * 6);
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(-16, -10, 32, 12);
-  } else if (b.id === 'cucumber') {
-    ctx.fillStyle = '#15803d';
-    ctx.fillRect(-44, -b.radius, 88, b.radius * 2);
-    ctx.strokeStyle = b.shielded ? '#38bdf8' : '#84cc16';
-    ctx.lineWidth = b.shielded ? 8 : 5;
-    ctx.strokeRect(-44, -b.radius, 88, b.radius * 2);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillRect(-22, -18, 12, 12); ctx.fillRect(10, -18, 12, 12);
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(-18, -14, 5, 5); ctx.fillRect(14, -14, 5, 5);
-  } else {
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(-b.radius, -b.radius + 10, b.radius * 2, b.radius * 1.7);
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(-40, -16, 80, 20);
-    ctx.fillStyle = '#ef4444'; ctx.fillRect(-24, -10, 12, 8); ctx.fillRect(12, -10, 12, 8);
-    ctx.fillStyle = '#fbbf24'; ctx.fillRect(-22, -b.radius - 8, 44, 16);
-  }
-  ctx.restore();
-
-  ctx.fillStyle = b.stunned ? '#38bdf8' : b.shielded && b.id === 'cucumber' ? '#7dd3fc' : '#bef264';
-  ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
-  const statusTxt = b.stunned ? ' [STUNNED!]' : (b.id === 'cucumber' && b.shielded) ? ` [SHIELDED - P${b.phase}]` : '';
-  ctx.fillText(`${b.name}${statusTxt}`, b.x, b.y - b.radius - 26);
-
-  ctx.fillStyle = '#090d16';
-  ctx.fillRect(b.x - 80, b.y - b.radius - 18, 160, 11);
-  ctx.fillStyle = b.shielded && b.id === 'cucumber' ? '#38bdf8' : '#ef4444';
-  ctx.fillRect(b.x - 78, b.y - b.radius - 16, 156 * (b.hp / b.maxHp), 7);
-}
-
-function drawMinimap(me) {
-  const size = 140, pad = 14;
-  const mx = canvas.width - size - pad, my = canvas.height - size - pad;
-  ctx.fillStyle = 'rgba(9, 13, 22, 0.85)'; ctx.fillRect(mx, my, size, size);
-  ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; ctx.strokeRect(mx, my, size, size);
-  const scale = size / worldSize;
-
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.5)';
-  ctx.fillRect(mx + 1850 * scale, my + 2240 * scale
+        ctx.fillText('💎 CRYSTAL [E]', c.x, c.y -
