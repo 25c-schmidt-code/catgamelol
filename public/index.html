@@ -43,24 +43,72 @@
       background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; padding: 6px 8px; font-size: 8px;
     }
 
-    #toggleMenuBtn {
-      display: none; width: auto; padding: 6px 10px; font-size: 8px; background: #3b82f6; color: #fff; border-color: #93c5fd;
+    /* ACTIVE QUEST TRACKER */
+    #questTracker {
+      position: fixed; top: 48px; left: 10px; background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #c084fc; padding: 7px 10px; font-size: 8px; line-height: 1.5; z-index: 10;
+      display: none;
     }
 
-    #hudRight {
-      position: fixed; top: 52px; right: 10px; width: 300px; max-height: 72vh; overflow-y: auto;
-      background: rgba(15, 23, 42, 0.95); border: 3px solid #334155; padding: 10px; z-index: 20;
+    /* MINECRAFT-STYLE INVENTORY MODAL */
+    .modalOverlay {
+      display: none; position: fixed; inset: 0; background: rgba(5, 8, 15, 0.8);
+      align-items: center; justify-content: center; z-index: 40; padding: 12px;
+    }
+    .modalOverlay.open { display: flex; }
+
+    .mcWindow {
+      background: #c6c6c6; border: 4px solid #373737; box-shadow: inset 4px 4px 0 #ffffff, inset -4px -4px 0 #555555;
+      color: #1e1e1e; padding: 14px; width: 470px; max-width: 96vw;
+    }
+    .mcHeader {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 10px;
+    }
+    .mcClose {
+      width: auto; padding: 4px 8px; background: #ef4444; color: #fff; border-color: #7f1d1d; font-size: 9px;
+    }
+    .mcTopArea {
+      display: flex; gap: 12px; margin-bottom: 12px; align-items: stretch;
+    }
+    .mcEquipCol {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .mcPreviewBox {
+      flex: 1; background: #1e293b; border: 3px solid #373737; color: #f8fafc;
+      padding: 8px; font-size: 8px; line-height: 1.6; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .mcGrid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      background: #8b8b8b; padding: 8px; border: 3px solid #373737;
+    }
+    .mcSlot {
+      height: 54px; background: #8b8b8b;
+      border-top: 3px solid #373737; border-left: 3px solid #373737;
+      border-right: 3px solid #ffffff; border-bottom: 3px solid #ffffff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; cursor: pointer; font-size: 18px;
+    }
+    .mcSlot:hover { background: #a3a3a3; }
+    .mcSlot.equipped { background: #4ade80; }
+    .mcSlot .slotTag {
+      position: absolute; top: 2px; left: 3px; font-size: 6px; color: #1e293b;
+    }
+    .mcSlot .slotQty {
+      position: absolute; bottom: 2px; right: 4px; font-size: 8px; color: #ffffff;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    /* NPC DIALOG MODAL */
+    .npcWindow {
+      background: #1e293b; border: 4px solid #fbbf24; padding: 16px;
+      width: 440px; max-width: 96vw; max-height: 82vh; overflow-y: auto;
       touch-action: pan-y;
     }
-    #hudRight * { touch-action: pan-y; }
-    .tabRow { display: flex; gap: 4px; margin-bottom: 8px; }
-    .tabBtn { padding: 6px 4px; font-size: 7px; background: #1e293b; color: #94a3b8; border-color: #334155; }
+    .npcWindow * { touch-action: pan-y; }
+    .tabRow { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tabBtn { padding: 6px; font-size: 8px; background: #0f172a; color: #94a3b8; border-color: #334155; }
     .tabBtn.active { background: #f59e0b; color: #0f172a; border-color: #fde68a; }
-    .upgBtn { margin-top: 6px; text-align: left; font-size: 8px; padding: 7px; line-height: 1.45; }
-    .invCard {
-      background: #0f172a; border: 2px solid #475569; padding: 6px; margin-top: 6px; font-size: 8px; line-height: 1.4;
-    }
-    .invCard.equipped { border-color: #4ade80; }
+    .upgBtn { margin-top: 6px; text-align: left; font-size: 8px; padding: 8px; line-height: 1.5; }
 
     #chatBox {
       position: fixed; bottom: 12px; left: 12px; width: 300px;
@@ -74,14 +122,14 @@
     }
     .skillSlot {
       background: rgba(15, 23, 42, 0.92); border: 3px solid #475569;
-      padding: 7px 8px; text-align: center; min-width: 84px; font-size: 7px;
+      padding: 7px 8px; text-align: center; min-width: 82px; font-size: 7px;
     }
     .skillSlot.ready { border-color: #fbbf24; }
 
     #banner {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
       background: #16a34a; border: 3px solid #bbf7d0; padding: 8px 14px;
-      display: none; z-index: 30; font-size: 9px; text-align: center; max-width: 90vw;
+      display: none; z-index: 45; font-size: 9px; text-align: center; max-width: 90vw;
     }
 
     /* MOBILE TOUCH CONTROLS OVERLAY */
@@ -117,9 +165,6 @@
 
     @media (max-width: 900px), (pointer: coarse) {
       #mobileControls { display: block; }
-      #toggleMenuBtn { display: inline-block; }
-      #hudRight { display: none; width: 280px; max-height: 65vh; top: 48px; }
-      #hudRight.open { display: block; }
       #chatBox, #skillBar { display: none; }
       .statBox { font-size: 7px; padding: 5px 6px; }
     }
@@ -129,7 +174,7 @@
 
 <div id="loginModal">
   <div class="panel">
-    <h1>🐱 PURR-FECT BRAWL<br><span style="font-size:9px;color:#818cf8;">CO-OP BOSS RAIDS, SLAYERS &amp; PETS</span></h1>
+    <h1>🐱 PURR-FECT BRAWL<br><span style="font-size:9px;color:#818cf8;">NPC QUESTS, GRID BAG &amp; BOSS CHECKPOINTS</span></h1>
     <div class="row">
       <label>CAT NAME</label>
       <input id="nameInput" maxlength="14" placeholder="Whiskers" />
@@ -156,74 +201,109 @@
   <div class="statBox" style="border-color:#a855f7;">🌑 SHD Lv.<span id="shdLvl">1</span></div>
   <div class="statBox" style="border-color:#f97316;">🔥 INF Lv.<span id="infLvl">1</span></div>
   <div class="statBox">
-    PARTY: <input id="partyHud" maxlength="6" style="width:56px;padding:3px;font-size:8px;" />
+    PARTY: <input id="partyHud" maxlength="6" style="width:54px;padding:3px;font-size:8px;" />
   </div>
   <button id="pvpBtn" style="width:auto;padding:6px 8px;font-size:7px;">☮️ PEACE</button>
-  <button id="toggleMenuBtn">🎒 SHOP / GEAR</button>
+  <button id="openBagBtn" style="width:auto;padding:6px 10px;font-size:8px;background:#3b82f6;color:#fff;border-color:#93c5fd;">🎒 BAG [I]</button>
 </div>
 
-<div id="hudRight">
-  <div class="tabRow">
-    <button class="tabBtn active" id="tabPurrs">🐟 STATS</button>
-    <button class="tabBtn" id="tabInv">🎒 INV/PETS</button>
-    <button class="tabBtn" id="tabCraft">🔨 FORGE</button>
-    <button class="tabBtn" id="tabYarn">🧶 RELICS</button>
-  </div>
+<div id="questTracker"></div>
 
-  <!-- TAB 1: PURR STATS -->
-  <div id="panelPurrs">
-    <button class="upgBtn" id="upgShrine">🏛️ Idle Shrine Lv.<span id="lvlShrine">1</span> (+3/s)<br>Cost: <span id="costShrine">25</span> Purrs</button>
-    <button class="upgBtn" id="upgDmg">⚔️ Sharp Claws Lv.<span id="lvlDmg">0</span> (+4 DMG)<br>Cost: <span id="costDmg">45</span> Purrs</button>
-    <button class="upgBtn" id="upgHp">❤️ Nine-Life Pad Lv.<span id="lvlHp">0</span> (+22 HP)<br>Cost: <span id="costHp">40</span> Purrs</button>
-    <button class="upgBtn" id="upgSpeed">💨 Zoomies Paws Lv.<span id="lvlSpeed">0</span> (+7 SPD)<br>Cost: <span id="costSpeed">60</span> Purrs</button>
-    <hr style="border-color:#334155;margin:10px 0;">
-    <button class="upgBtn" id="prestigeBtn" style="background:#7c3aed;color:#fff;border-color:#c4b5fd;">
-      ✨ 9 LIVES PRESTIGE<br><span style="font-size:7px;">Reset Purrs for Golden Yarn (Req: 3k)</span>
-    </button>
-  </div>
-
-  <!-- TAB 2: INVENTORY, VISIBLE GEAR, PETS & CHIMERA -->
-  <div id="panelInv" style="display:none;">
-    <div style="font-size:7px;color:#38bdf8;margin-bottom:4px;">
-      Equipped gear &amp; pets render on your cat!
+<!-- MINECRAFT-STYLE INVENTORY MODAL -->
+<div class="modalOverlay" id="bagModal">
+  <div class="mcWindow">
+    <div class="mcHeader">
+      <span>🎒 CAT INVENTORY &amp; GEAR</span>
+      <button class="mcClose" id="closeBagBtn">X</button>
     </div>
-    <div class="invCard" style="border-color:#fbbf24;">
-      📖 Weapon Enchant: <b>Chimera <span id="chimeraLvl">0</span>/2</b><br>
-      <span style="color:#94a3b8;">Copies +50%/lv of active Pet stats to Weapon!</span><br>
-      <button id="applyChimeraBtn" style="margin-top:4px;padding:5px;font-size:7px;">USE CHIMERA BOOK (<span id="chimeraBooks">0</span>)</button>
-    </div>
-    <div id="invList"></div>
-  </div>
 
-  <!-- TAB 3: SLAYER FORGE -->
-  <div id="panelCraft" style="display:none;">
-    <div style="font-size:7px;color:#94a3b8;margin-bottom:4px;line-height:1.4;">
-      Shadow XP: <span id="shdXp">0/150</span> | Inferno XP: <span id="infXp">0/150</span>
-    </div>
-    <button class="upgBtn" id="craftGoggles">🥽 Starlight Visor (+15 DMG)<br>Req: 950 Purrs + Shadow Lv.2</button>
-    <button class="upgBtn" id="craftShadowFang">🗡️ Shadow Fang (+18 DMG +15 SPD)<br>Req: 1,450 Purrs + Shadow Lv.2</button>
-    <button class="upgBtn" id="craftHellfire" style="border-color:#f97316;">🔥 Hellfire Cleaver (+30 DMG + Burn)<br>Req: 3,800 Purrs + Inferno Lv.3</button>
-    <button class="upgBtn" id="craftPhoenix" style="border-color:#f97316;">🦅 Inferno Phoenix Pet (+28 DMG)<br>Req: 5,200 Purrs + Inferno Lv.4</button>
-    <button class="upgBtn" id="craftAbyssal" style="border-color:#06b6d4;">👑 Abyssal Horn Helm (+40 DMG, -35 SPD)<br>Req: 4,800 Purrs + Shadow Lv.4</button>
-    <button class="upgBtn" id="craftAstraea" style="border-color:#818cf8;background:#1e1b4b;color:#e0e7ff;">
-      🌌 STARLIGHT ASTRAEA (+38 DMG +85 HP)<br><span style="color:#fde047;">Galaxy Blade + Yellow Eye Handle!</span><br>Req: 7,000 Purrs + Shadow Lv.5
-    </button>
-  </div>
+    <div class="mcTopArea">
+      <div class="mcEquipCol">
+        <div class="mcSlot equipped" id="eqHelmet"><span class="slotTag">HELM</span><span id="eqHelmetIcon">🧢</span></div>
+        <div class="mcSlot equipped" id="eqWeapon"><span class="slotTag">WEP</span><span id="eqWeaponIcon">🔪</span></div>
+        <div class="mcSlot equipped" id="eqPet"><span class="slotTag">PET</span><span id="eqPetIcon">🐈‍⬛</span></div>
+      </div>
 
-  <!-- TAB 4: GOLDEN YARN RELICS -->
-  <div id="panelYarn" style="display:none;">
-    <button class="upgBtn" id="relLifesteal" style="border-color:#f43f5e;">
-      🧛 Vampiric Claws (<span id="lvlLifesteal">0</span>/5)<br>Heal +2% DMG/lv | <span id="costLifesteal">2</span> 🧶
-    </button>
-    <button class="upgBtn" id="relCdr" style="border-color:#38bdf8;">
-      ⚡ Catnip Rush (<span id="lvlCdr">0</span>/7)<br>-5% Cooldowns/lv | <span id="costCdr">2</span> 🧶
-    </button>
-    <button class="upgBtn" id="relMultishot" style="border-color:#fbbf24;">
-      🔱 Twin-Tail Volley (<span id="lvlMultishot">0</span>/2)<br>+1 Primary Shot | <span id="costMultishot">6</span> 🧶
-    </button>
-    <button class="upgBtn" id="relGreed" style="border-color:#4ade80;">
-      🔔 Golden Bell (<span id="lvlGreed">0</span>/10)<br>+20% Purrs/lv | <span id="costGreed">1</span> 🧶
-    </button>
+      <div class="mcPreviewBox">
+        <div id="itemInspectTitle" style="color:#fde047;font-size:9px;">Select a slot below</div>
+        <div id="itemInspectStats" style="color:#cbd5e1;">Click any item in your 16-slot bag to equip or use it.</div>
+        <div style="border-top:1px solid #475569;padding-top:4px;color:#38bdf8;">
+          Chimera Weapon Enchant: <b>Lv.<span id="chimeraLvl">0</span>/2</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="mcGrid" id="mcBagGrid"></div>
+  </div>
+</div>
+
+<!-- MERCHANT WHISKERS NPC MODAL (UPGRADES, FORGE & YARN) -->
+<div class="modalOverlay" id="merchantModal">
+  <div class="npcWindow">
+    <div class="mcHeader">
+      <span style="color:#fbbf24;">🏪 MERCHANT WHISKERS</span>
+      <button class="mcClose" id="closeMerchantBtn">X</button>
+    </div>
+
+    <div class="tabRow">
+      <button class="tabBtn active" id="tabPurrs">🐟 UPGRADES</button>
+      <button class="tabBtn" id="tabCraft">🔨 FORGE</button>
+      <button class="tabBtn" id="tabYarn">🧶 RELICS</button>
+    </div>
+
+    <div id="panelPurrs">
+      <button class="upgBtn" id="upgShrine">🏛️ Idle Shrine Lv.<span id="lvlShrine">1</span> (+3/s)<br>Cost: <span id="costShrine">25</span> Purrs</button>
+      <button class="upgBtn" id="upgDmg">⚔️ Sharp Claws Lv.<span id="lvlDmg">0</span> (+4 DMG)<br>Cost: <span id="costDmg">45</span> Purrs</button>
+      <button class="upgBtn" id="upgHp">❤️ Nine-Life Pad Lv.<span id="lvlHp">0</span> (+22 HP)<br>Cost: <span id="costHp">40</span> Purrs</button>
+      <button class="upgBtn" id="upgSpeed">💨 Zoomies Paws Lv.<span id="lvlSpeed">0</span> (+7 SPD)<br>Cost: <span id="costSpeed">60</span> Purrs</button>
+      <hr style="border-color:#334155;margin:10px 0;">
+      <button class="upgBtn" id="prestigeBtn" style="background:#7c3aed;color:#fff;border-color:#c4b5fd;">
+        ✨ 9 LIVES PRESTIGE<br><span style="font-size:7px;">Reset Purrs for Golden Yarn (Req: 3k)</span>
+      </button>
+    </div>
+
+    <div id="panelCraft" style="display:none;">
+      <div style="font-size:7px;color:#94a3b8;margin-bottom:6px;line-height:1.4;">
+        Defeat Checkpoint Bosses for Scrap, Cores &amp; Shards!
+      </div>
+      <button class="upgBtn" id="craftGoggles">🥽 Starlight Visor (+15 DMG)<br>Req: 950 Purrs + SHD Lv.2 + 2x ⚙️ Raccoon Scrap</button>
+      <button class="upgBtn" id="craftShadowFang">🗡️ Shadow Fang (+18 DMG +15 SPD)<br>Req: 1,450 Purrs + SHD Lv.2 + 3x ⚙️ Raccoon Scrap</button>
+      <button class="upgBtn" id="craftHellfire" style="border-color:#f97316;">🔥 Hellfire Cleaver (+30 DMG + Burn)<br>Req: 3,800 Purrs + INF Lv.3 + 2x 🔋 Vacuum Core</button>
+      <button class="upgBtn" id="craftPhoenix" style="border-color:#f97316;">🦅 Inferno Phoenix Pet (+28 DMG)<br>Req: 5,200 Purrs + INF Lv.4 + 3x 🔋 Vacuum Core</button>
+      <button class="upgBtn" id="craftAbyssal" style="border-color:#06b6d4;">👑 Abyssal Horn Helm (+40 DMG, -35 SPD)<br>Req: 4,800 Purrs + SHD Lv.4 + 1x 💠 Apex Shard</button>
+      <button class="upgBtn" id="craftAstraea" style="border-color:#818cf8;background:#1e1b4b;color:#e0e7ff;">
+        🌌 STARLIGHT ASTRAEA (+38 DMG +85 HP)<br>Req: 7,000 Purrs + SHD Lv.5 + 2x 💠 Apex Shard
+      </button>
+    </div>
+
+    <div id="panelYarn" style="display:none;">
+      <button class="upgBtn" id="relLifesteal" style="border-color:#f43f5e;">
+        🧛 Vampiric Claws (<span id="lvlLifesteal">0</span>/5)<br>Heal +2% DMG/lv | <span id="costLifesteal">2</span> 🧶
+      </button>
+      <button class="upgBtn" id="relCdr" style="border-color:#38bdf8;">
+        ⚡ Catnip Rush (<span id="lvlCdr">0</span>/7)<br>-5% Cooldowns/lv | <span id="costCdr">2</span> 🧶
+      </button>
+      <button class="upgBtn" id="relMultishot" style="border-color:#fbbf24;">
+        🔱 Twin-Tail Volley (<span id="lvlMultishot">0</span>/2)<br>+1 Primary Shot | <span id="costMultishot">6</span> 🧶
+      </button>
+      <button class="upgBtn" id="relGreed" style="border-color:#4ade80;">
+        🔔 Golden Bell (<span id="lvlGreed">0</span>/10)<br>+20% Purrs/lv | <span id="costGreed">1</span> 🧶
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SLAYER MASTER ONYX NPC MODAL -->
+<div class="modalOverlay" id="slayerModal">
+  <div class="npcWindow" style="border-color:#c084fc;">
+    <div class="mcHeader">
+      <span style="color:#c084fc;">⚔️ SLAYER MASTER ONYX</span>
+      <button class="mcClose" id="closeSlayerBtn">X</button>
+    </div>
+    <div style="font-size:8px;color:#cbd5e1;line-height:1.5;margin-bottom:10px;">
+      "Complete Slayer Contracts to earn massive Purrs &amp; Slayer XP for endgame gear!"
+    </div>
+    <div id="slayerNpcBody"></div>
   </div>
 </div>
 
@@ -239,10 +319,11 @@
   <div class="skillSlot ready" id="slotSec"><b>RMB</b><br><span id="cdSec">READY</span></div>
   <div class="skillSlot ready" id="slotDash"><b>SPACE</b><br><span id="cdDash">READY</span></div>
   <div class="skillSlot ready" id="slotUlt"><b>Q</b><br><span id="cdUlt">READY</span></div>
-  <div class="skillSlot ready"><b>E / F</b><br>Dig / Crystal</div>
+  <div class="skillSlot ready"><b>E</b><br>Talk / Dig</div>
+  <div class="skillSlot ready"><b>I</b><br>Bag</div>
 </div>
 
-<!-- VIRTUAL TWIN-STICK & SKILL BUTTONS FOR MOBILE -->
+<!-- MOBILE TOUCH CONTROLS -->
 <div id="mobileControls">
   <div class="joyBase" id="moveBase"><div class="joyKnob" id="moveKnob"></div></div>
   <div class="joyBase" id="aimBase"><div class="joyKnob" id="aimKnob"></div></div>
@@ -250,7 +331,7 @@
   <div class="mBtn" id="mBtnSec">SKILL<br><span id="mCdSec">OK</span></div>
   <div class="mBtn" id="mBtnDash">DASH<br><span id="mCdDash">OK</span></div>
   <div class="mBtn" id="mBtnUlt">ULT<br><span id="mCdUlt">OK</span></div>
-  <div class="mBtn" id="mBtnDig">DIG /<br>USE</div>
+  <div class="mBtn" id="mBtnDig">TALK /<br>DIG [E]</div>
 </div>
 
 <canvas id="gameCanvas"></canvas>
