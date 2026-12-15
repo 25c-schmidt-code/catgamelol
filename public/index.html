@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Purr-fect Brawl v3 | Competitive Pixel Cat RPG</title>
+  <title>Purr-fect Brawl v4 | SkyBlock Cat RPG</title>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; user-select: none; }
@@ -19,9 +19,9 @@
     }
     .panel {
       background: #1e293b; border: 4px solid #f59e0b; padding: 24px;
-      width: 460px; max-width: 94vw; box-shadow: 0 12px 0 #05080f;
+      width: 480px; max-width: 94vw; box-shadow: 0 12px 0 #05080f;
     }
-    .panel h1 { color: #fbbf24; font-size: 16px; margin: 0 0 16px; text-align: center; line-height: 1.5; }
+    .panel h1 { color: #fbbf24; font-size: 15px; margin: 0 0 16px; text-align: center; line-height: 1.5; }
     input, select, button {
       font-family: 'Press Start 2P', monospace; font-size: 10px;
       padding: 10px; border: 3px solid #475569; background: #0f172a; color: #fff; width: 100%;
@@ -33,19 +33,23 @@
     label { display: block; margin-bottom: 6px; color: #94a3b8; font-size: 9px; }
 
     #hudTop {
-      position: fixed; top: 12px; left: 12px; display: flex; gap: 10px; flex-wrap: wrap; z-index: 10;
+      position: fixed; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 10;
     }
     .statBox {
-      background: rgba(15, 23, 42, 0.9); border: 3px solid #334155; padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.9); border: 3px solid #334155; padding: 8px 10px; font-size: 9px;
     }
     #hudRight {
-      position: fixed; top: 12px; right: 12px; width: 275px;
-      background: rgba(15, 23, 42, 0.94); border: 3px solid #334155; padding: 10px; z-index: 10;
+      position: fixed; top: 12px; right: 12px; width: 295px; max-height: 76vh; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.95); border: 3px solid #334155; padding: 10px; z-index: 10;
     }
-    .tabRow { display: flex; gap: 6px; margin-bottom: 8px; }
-    .tabBtn { padding: 6px; font-size: 8px; background: #1e293b; color: #94a3b8; border-color: #334155; }
+    .tabRow { display: flex; gap: 4px; margin-bottom: 8px; }
+    .tabBtn { padding: 6px 4px; font-size: 7px; background: #1e293b; color: #94a3b8; border-color: #334155; }
     .tabBtn.active { background: #f59e0b; color: #0f172a; border-color: #fde68a; }
     .upgBtn { margin-top: 6px; text-align: left; font-size: 8px; padding: 7px; line-height: 1.45; }
+    .invCard {
+      background: #0f172a; border: 2px solid #475569; padding: 6px; margin-top: 6px; font-size: 8px; line-height: 1.4;
+    }
+    .invCard.equipped { border-color: #4ade80; }
 
     #chatBox {
       position: fixed; bottom: 12px; left: 12px; width: 310px;
@@ -55,17 +59,17 @@
 
     #skillBar {
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 8px; z-index: 10;
+      display: flex; gap: 6px; z-index: 10;
     }
     .skillSlot {
       background: rgba(15, 23, 42, 0.92); border: 3px solid #475569;
-      padding: 8px 10px; text-align: center; min-width: 100px; font-size: 8px;
+      padding: 7px 8px; text-align: center; min-width: 88px; font-size: 7px;
     }
     .skillSlot.ready { border-color: #fbbf24; }
     #banner {
       position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
       background: #16a34a; border: 3px solid #bbf7d0; padding: 10px 16px;
-      display: none; z-index: 30; font-size: 10px;
+      display: none; z-index: 30; font-size: 10px; text-align: center;
     }
   </style>
 </head>
@@ -73,74 +77,93 @@
 
 <div id="loginModal">
   <div class="panel">
-    <h1>🐱 PURR-FECT BRAWL v3<br><span style="font-size:9px;color:#4ade80;">BOSS RAIDS &amp; YARN RELICS</span></h1>
+    <h1>🐱 PURR-FECT BRAWL v4<br><span style="font-size:9px;color:#38bdf8;">F7 BOSS MECHANICS, GEAR &amp; PETS</span></h1>
     <div class="row">
       <label>CAT NAME</label>
       <input id="nameInput" maxlength="14" placeholder="Whiskers" />
     </div>
     <div class="row">
-      <label>CHOOSE CLASS</label>
+      <label>CHOOSE CLASS (UNIQUE RANGE, SPEED &amp; SKILLS)</label>
       <select id="classSelect">
-        <option value="tabby">Ninja Tabby (Fast Shurikens + 5-Fan + 16-Spiral)</option>
-        <option value="chonk">Tank Chonk (Piercing Waves + Giant Yarn + Quake)</option>
-        <option value="calico">Mystic Calico (Star Bolts + 3-Orbs + AoE Party Heal)</option>
+        <option value="tabby">Ninja Tabby (Fast Poison Shurikens + Venom Barrage)</option>
+        <option value="chonk">Tank Chonk (Short Heavy Shockwaves + Giant Yarn)</option>
+        <option value="calico">Arcane Calico (Long Range Mage + Blink + AoE Heal)</option>
       </select>
     </div>
     <div class="row">
       <label>IRL FRIEND PARTY CODE (OPTIONAL)</label>
-      <input id="partyInput" maxlength="6" placeholder="e.g. MEOW (Shared Boss Loot &amp; No FF)" />
+      <input id="partyInput" maxlength="6" placeholder="e.g. MEOW" />
     </div>
     <button id="playBtn">ENTER WORLD</button>
   </div>
 </div>
 
 <div id="hudTop">
-  <div class="statBox" style="border-color:#f59e0b;">🐟 PURRS: <span id="purrsVal">0</span> (<span id="ppsVal">0</span>/s)</div>
-  <div class="statBox" style="border-color:#eab308;">🧶 YARN: <span id="yarnVal">0</span></div>
+  <div class="statBox" style="border-color:#f59e0b;">🐟 <span id="purrsVal">0</span> (<span id="ppsVal">0</span>/s)</div>
+  <div class="statBox" style="border-color:#eab308;">🧶 <span id="yarnVal">0</span></div>
+  <div class="statBox" style="border-color:#a855f7;">⚔️ SLAYER Lv.<span id="slayerLvl">1</span> (<span id="slayerXp">0/150</span>)</div>
   <div class="statBox">
-    PARTY: <input id="partyHud" maxlength="6" style="width:72px;padding:4px;font-size:9px;" />
+    PARTY: <input id="partyHud" maxlength="6" style="width:65px;padding:3px;font-size:8px;" />
   </div>
-  <button id="pvpBtn" style="width:auto;padding:8px 12px;">☮️ PEACEFUL</button>
+  <button id="pvpBtn" style="width:auto;padding:7px 10px;font-size:8px;">☮️ PEACEFUL</button>
 </div>
 
 <div id="hudRight">
   <div class="tabRow">
-    <button class="tabBtn active" id="tabPurrs">🐟 PURRS</button>
-    <button class="tabBtn" id="tabYarn">🧶 YARN RELICS</button>
+    <button class="tabBtn active" id="tabPurrs">🐟 STATS</button>
+    <button class="tabBtn" id="tabInv">🎒 INV/PETS</button>
+    <button class="tabBtn" id="tabCraft">🔨 CRAFT</button>
+    <button class="tabBtn" id="tabYarn">🧶 RELICS</button>
   </div>
 
-  <!-- TAB 1: PURR UPGRADES -->
+  <!-- TAB 1: PURR STATS -->
   <div id="panelPurrs">
     <button class="upgBtn" id="upgShrine">🏛️ Idle Shrine Lv.<span id="lvlShrine">1</span> (+3/s)<br>Cost: <span id="costShrine">25</span> Purrs</button>
-    <button class="upgBtn" id="upgDmg">⚔️ Sharp Claws Lv.<span id="lvlDmg">0</span> (+4 DMG)<br>Cost: <span id="costDmg">40</span> Purrs</button>
-    <button class="upgBtn" id="upgHp">❤️ Nine-Life Pad Lv.<span id="lvlHp">0</span> (+22 HP)<br>Cost: <span id="costHp">35</span> Purrs</button>
-    <button class="upgBtn" id="upgSpeed">💨 Zoomies Paws Lv.<span id="lvlSpeed">0</span> (+8 SPD)<br>Cost: <span id="costSpeed">55</span> Purrs</button>
+    <button class="upgBtn" id="upgDmg">⚔️ Sharp Claws Lv.<span id="lvlDmg">0</span> (+4 DMG)<br>Cost: <span id="costDmg">45</span> Purrs</button>
+    <button class="upgBtn" id="upgHp">❤️ Nine-Life Pad Lv.<span id="lvlHp">0</span> (+22 HP)<br>Cost: <span id="costHp">40</span> Purrs</button>
+    <button class="upgBtn" id="upgSpeed">💨 Zoomies Paws Lv.<span id="lvlSpeed">0</span> (+7 SPD)<br>Cost: <span id="costSpeed">60</span> Purrs</button>
     <hr style="border-color:#334155;margin:10px 0;">
     <button class="upgBtn" id="prestigeBtn" style="background:#7c3aed;color:#fff;border-color:#c4b5fd;">
       ✨ 9 LIVES PRESTIGE<br><span style="font-size:7px;">Reset Purrs for Golden Yarn (Req: 3k)</span>
     </button>
   </div>
 
-  <!-- TAB 2: GOLDEN YARN RELIC SHOP -->
-  <div id="panelYarn" style="display:none;">
-    <div style="font-size:7px;color:#94a3b8;margin-bottom:6px;line-height:1.4;">
-      Permanent relics earned from Bosses &amp; Prestige!
+  <!-- TAB 2: INVENTORY, VISIBLE GEAR, PETS & CHIMERA -->
+  <div id="panelInv" style="display:none;">
+    <div style="font-size:7px;color:#38bdf8;margin-bottom:4px;">
+      Equipped gear renders on your cat!
     </div>
+    <div class="invCard" style="border-color:#fbbf24;">
+      📖 Weapon Enchant: <b>Chimera <span id="chimeraLvl">0</span>/2</b><br>
+      <span style="color:#94a3b8;">Copies +50%/lv of active Pet stats to Weapon!</span><br>
+      <button id="applyChimeraBtn" style="margin-top:4px;padding:5px;font-size:7px;">USE CHIMERA BOOK (<span id="chimeraBooks">0</span>)</button>
+    </div>
+    <div id="invList"></div>
+  </div>
+
+  <!-- TAB 3: SLAYER FORGE / CRAFTING -->
+  <div id="panelCraft" style="display:none;">
+    <div style="font-size:7px;color:#94a3b8;margin-bottom:4px;">Kill South Alley Mobs for Slayer XP!</div>
+    <button class="upgBtn" id="craftGoggles">🥽 Wither Goggles (+14 DMG)<br>Req: 900 Purrs + Slayer Lv.2</button>
+    <button class="upgBtn" id="craftLivid">🗡️ Shadow Fury (+18 DMG +15 SPD)<br>Req: 1,400 Purrs + Slayer Lv.2</button>
+    <button class="upgBtn" id="craftEdrag">🐉 Lv.100 E-Dragon Pet (+26 DMG)<br>Req: 5,000 Purrs + Slayer Lv.3</button>
+    <button class="upgBtn" id="craftWarden" style="border-color:#06b6d4;">🪖 WARDEN HELMET (+38 DMG, -35 SPD)<br>Req: 4,500 Purrs + Slayer Lv.4</button>
+    <button class="upgBtn" id="craftHyperion" style="border-color:#f43f5e;">🔥 HYPERION CLAW (+34 DMG +60 HP)<br>Req: 6,500 Purrs + Slayer Lv.5</button>
+  </div>
+
+  <!-- TAB 4: GOLDEN YARN RELICS -->
+  <div id="panelYarn" style="display:none;">
     <button class="upgBtn" id="relLifesteal" style="border-color:#f43f5e;">
-      🧛 Vampiric Claws (<span id="lvlLifesteal">0</span>/5)<br>
-      <span style="color:#fda4af;">Heal +2% DMG/lv | Cost: <span id="costLifesteal">2</span> 🧶</span>
+      🧛 Vampiric Claws (<span id="lvlLifesteal">0</span>/5)<br>Heal +2% DMG/lv | <span id="costLifesteal">2</span> 🧶
     </button>
     <button class="upgBtn" id="relCdr" style="border-color:#38bdf8;">
-      ⚡ Catnip Rush (<span id="lvlCdr">0</span>/7)<br>
-      <span style="color:#7dd3fc;">-5% Cooldowns/lv | Cost: <span id="costCdr">2</span> 🧶</span>
+      ⚡ Catnip Rush (<span id="lvlCdr">0</span>/7)<br>-5% Cooldowns/lv | <span id="costCdr">2</span> 🧶
     </button>
     <button class="upgBtn" id="relMultishot" style="border-color:#fbbf24;">
-      🔱 Twin-Tail Volley (<span id="lvlMultishot">0</span>/2)<br>
-      <span style="color:#fde047;">+1 Primary Shot | Cost: <span id="costMultishot">6</span> 🧶</span>
+      🔱 Twin-Tail Volley (<span id="lvlMultishot">0</span>/2)<br>+1 Primary Shot | <span id="costMultishot">6</span> 🧶
     </button>
     <button class="upgBtn" id="relGreed" style="border-color:#4ade80;">
-      🔔 Golden Bell (<span id="lvlGreed">0</span>/10)<br>
-      <span style="color:#86efac;">+20% Purrs/lv | Cost: <span id="costGreed">1</span> 🧶</span>
+      🔔 Golden Bell (<span id="lvlGreed">0</span>/10)<br>+20% Purrs/lv | <span id="costGreed">1</span> 🧶
     </button>
   </div>
 </div>
@@ -154,9 +177,10 @@
 
 <div id="skillBar">
   <div class="skillSlot ready"><b>LMB</b><br>Primary</div>
-  <div class="skillSlot ready" id="slotSec"><b>RMB / E</b><br><span id="cdSec">READY</span></div>
+  <div class="skillSlot ready" id="slotSec"><b>RMB</b><br><span id="cdSec">READY</span></div>
   <div class="skillSlot ready" id="slotDash"><b>SPACE</b><br><span id="cdDash">READY</span></div>
   <div class="skillSlot ready" id="slotUlt"><b>Q</b><br><span id="cdUlt">READY</span></div>
+  <div class="skillSlot ready"><b>E / F</b><br>Dig / Crystal</div>
 </div>
 
 <canvas id="gameCanvas"></canvas>
