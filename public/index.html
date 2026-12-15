@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Purr-fect Brawl v4 | SkyBlock Cat RPG</title>
+  <title>Purr-fect Brawl | Multiplayer Pixel Cat RPG</title>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; user-select: none; }
@@ -21,7 +21,7 @@
       background: #1e293b; border: 4px solid #f59e0b; padding: 24px;
       width: 480px; max-width: 94vw; box-shadow: 0 12px 0 #05080f;
     }
-    .panel h1 { color: #fbbf24; font-size: 15px; margin: 0 0 16px; text-align: center; line-height: 1.5; }
+    .panel h1 { color: #fbbf24; font-size: 16px; margin: 0 0 16px; text-align: center; line-height: 1.5; }
     input, select, button {
       font-family: 'Press Start 2P', monospace; font-size: 10px;
       padding: 10px; border: 3px solid #475569; background: #0f172a; color: #fff; width: 100%;
@@ -36,10 +36,10 @@
       position: fixed; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 10;
     }
     .statBox {
-      background: rgba(15, 23, 42, 0.9); border: 3px solid #334155; padding: 8px 10px; font-size: 9px;
+      background: rgba(15, 23, 42, 0.9); border: 3px solid #334155; padding: 8px 10px; font-size: 8px;
     }
     #hudRight {
-      position: fixed; top: 12px; right: 12px; width: 295px; max-height: 76vh; overflow-y: auto;
+      position: fixed; top: 12px; right: 12px; width: 305px; max-height: 76vh; overflow-y: auto;
       background: rgba(15, 23, 42, 0.95); border: 3px solid #334155; padding: 10px; z-index: 10;
     }
     .tabRow { display: flex; gap: 4px; margin-bottom: 8px; }
@@ -77,13 +77,13 @@
 
 <div id="loginModal">
   <div class="panel">
-    <h1>🐱 PURR-FECT BRAWL v4<br><span style="font-size:9px;color:#38bdf8;">F7 BOSS MECHANICS, GEAR &amp; PETS</span></h1>
+    <h1>🐱 PURR-FECT BRAWL<br><span style="font-size:9px;color:#818cf8;">CO-OP BOSS RAIDS, SLAYERS &amp; PETS</span></h1>
     <div class="row">
       <label>CAT NAME</label>
       <input id="nameInput" maxlength="14" placeholder="Whiskers" />
     </div>
     <div class="row">
-      <label>CHOOSE CLASS (UNIQUE RANGE, SPEED &amp; SKILLS)</label>
+      <label>CHOOSE CLASS</label>
       <select id="classSelect">
         <option value="tabby">Ninja Tabby (Fast Poison Shurikens + Venom Barrage)</option>
         <option value="chonk">Tank Chonk (Short Heavy Shockwaves + Giant Yarn)</option>
@@ -101,9 +101,10 @@
 <div id="hudTop">
   <div class="statBox" style="border-color:#f59e0b;">🐟 <span id="purrsVal">0</span> (<span id="ppsVal">0</span>/s)</div>
   <div class="statBox" style="border-color:#eab308;">🧶 <span id="yarnVal">0</span></div>
-  <div class="statBox" style="border-color:#a855f7;">⚔️ SLAYER Lv.<span id="slayerLvl">1</span> (<span id="slayerXp">0/150</span>)</div>
+  <div class="statBox" style="border-color:#a855f7;">🌑 SHADOW Lv.<span id="shdLvl">1</span> (<span id="shdXp">0/150</span>)</div>
+  <div class="statBox" style="border-color:#f97316;">🔥 INFERNO Lv.<span id="infLvl">1</span> (<span id="infXp">0/150</span>)</div>
   <div class="statBox">
-    PARTY: <input id="partyHud" maxlength="6" style="width:65px;padding:3px;font-size:8px;" />
+    PARTY: <input id="partyHud" maxlength="6" style="width:62px;padding:3px;font-size:8px;" />
   </div>
   <button id="pvpBtn" style="width:auto;padding:7px 10px;font-size:8px;">☮️ PEACEFUL</button>
 </div>
@@ -112,7 +113,7 @@
   <div class="tabRow">
     <button class="tabBtn active" id="tabPurrs">🐟 STATS</button>
     <button class="tabBtn" id="tabInv">🎒 INV/PETS</button>
-    <button class="tabBtn" id="tabCraft">🔨 CRAFT</button>
+    <button class="tabBtn" id="tabCraft">🔨 FORGE</button>
     <button class="tabBtn" id="tabYarn">🧶 RELICS</button>
   </div>
 
@@ -131,7 +132,7 @@
   <!-- TAB 2: INVENTORY, VISIBLE GEAR, PETS & CHIMERA -->
   <div id="panelInv" style="display:none;">
     <div style="font-size:7px;color:#38bdf8;margin-bottom:4px;">
-      Equipped gear renders on your cat!
+      Equipped gear &amp; pets render on your cat!
     </div>
     <div class="invCard" style="border-color:#fbbf24;">
       📖 Weapon Enchant: <b>Chimera <span id="chimeraLvl">0</span>/2</b><br>
@@ -141,14 +142,19 @@
     <div id="invList"></div>
   </div>
 
-  <!-- TAB 3: SLAYER FORGE / CRAFTING -->
+  <!-- TAB 3: SLAYER FORGE -->
   <div id="panelCraft" style="display:none;">
-    <div style="font-size:7px;color:#94a3b8;margin-bottom:4px;">Kill South Alley Mobs for Slayer XP!</div>
-    <button class="upgBtn" id="craftGoggles">🥽 Wither Goggles (+14 DMG)<br>Req: 900 Purrs + Slayer Lv.2</button>
-    <button class="upgBtn" id="craftLivid">🗡️ Shadow Fury (+18 DMG +15 SPD)<br>Req: 1,400 Purrs + Slayer Lv.2</button>
-    <button class="upgBtn" id="craftEdrag">🐉 Lv.100 E-Dragon Pet (+26 DMG)<br>Req: 5,000 Purrs + Slayer Lv.3</button>
-    <button class="upgBtn" id="craftWarden" style="border-color:#06b6d4;">🪖 WARDEN HELMET (+38 DMG, -35 SPD)<br>Req: 4,500 Purrs + Slayer Lv.4</button>
-    <button class="upgBtn" id="craftHyperion" style="border-color:#f43f5e;">🔥 HYPERION CLAW (+34 DMG +60 HP)<br>Req: 6,500 Purrs + Slayer Lv.5</button>
+    <div style="font-size:7px;color:#94a3b8;margin-bottom:4px;line-height:1.4;">
+      Hunt South-West Shadow Stalkers &amp; South-East Cinder Hellhounds!
+    </div>
+    <button class="upgBtn" id="craftGoggles">🥽 Starlight Visor (+15 DMG)<br>Req: 950 Purrs + Shadow Lv.2</button>
+    <button class="upgBtn" id="craftShadowFang">🗡️ Shadow Fang (+18 DMG +15 SPD)<br>Req: 1,450 Purrs + Shadow Lv.2</button>
+    <button class="upgBtn" id="craftHellfire" style="border-color:#f97316;">🔥 Hellfire Cleaver (+30 DMG + Burn)<br>Req: 3,800 Purrs + Inferno Lv.3</button>
+    <button class="upgBtn" id="craftPhoenix" style="border-color:#f97316;">🦅 Inferno Phoenix Pet (+28 DMG)<br>Req: 5,200 Purrs + Inferno Lv.4</button>
+    <button class="upgBtn" id="craftAbyssal" style="border-color:#06b6d4;">👑 Abyssal Horn Helm (+40 DMG, -35 SPD)<br>Req: 4,800 Purrs + Shadow Lv.4</button>
+    <button class="upgBtn" id="craftAstraea" style="border-color:#818cf8;background:#1e1b4b;color:#e0e7ff;">
+      🌌 STARLIGHT ASTRAEA (+38 DMG +85 HP)<br><span style="color:#fde047;">Galaxy Blade + Yellow Eye Handle!</span><br>Req: 7,000 Purrs + Shadow Lv.5
+    </button>
   </div>
 
   <!-- TAB 4: GOLDEN YARN RELICS -->
