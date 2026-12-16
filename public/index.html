@@ -43,14 +43,12 @@
       background: rgba(15, 23, 42, 0.9); border: 2px solid #334155; padding: 6px 8px; font-size: 8px;
     }
 
-    /* ACTIVE QUEST TRACKER */
     #questTracker {
       position: fixed; top: 48px; left: 10px; background: rgba(15, 23, 42, 0.9);
       border: 2px solid #c084fc; padding: 7px 10px; font-size: 8px; line-height: 1.5; z-index: 10;
       display: none;
     }
 
-    /* MINECRAFT-STYLE INVENTORY MODAL */
     .modalOverlay {
       display: none; position: fixed; inset: 0; background: rgba(5, 8, 15, 0.8);
       align-items: center; justify-content: center; z-index: 40; padding: 12px;
@@ -98,7 +96,6 @@
       text-shadow: 1px 1px 0 #000;
     }
 
-    /* NPC DIALOG MODAL */
     .npcWindow {
       background: #1e293b; border: 4px solid #fbbf24; padding: 16px;
       width: 440px; max-width: 96vw; max-height: 82vh; overflow-y: auto;
@@ -132,7 +129,6 @@
       display: none; z-index: 45; font-size: 9px; text-align: center; max-width: 90vw;
     }
 
-    /* MOBILE TOUCH CONTROLS OVERLAY */
     #mobileControls {
       display: none; position: fixed; inset: 0; pointer-events: none; z-index: 15;
     }
@@ -174,11 +170,16 @@
 
 <div id="loginModal">
   <div class="panel">
-    <h1>🐱 PURR-FECT BRAWL<br><span style="font-size:9px;color:#818cf8;">NPC QUESTS, GRID BAG &amp; BOSS CHECKPOINTS</span></h1>
+    <h1>🐱 PURR-FECT BRAWL<br><span style="font-size:9px;color:#818cf8;">NPC QUESTS, GRID BAG &amp; BOSS ARENAS</span></h1>
     <div class="row">
-      <label>CAT NAME</label>
+      <label>CAT NAME (ACCOUNT USERNAME)</label>
       <input id="nameInput" maxlength="14" placeholder="Whiskers" />
     </div>
+    <div class="row">
+      <label>SECRET PIN / PASSWORD (LOADS SAVE ANYWHERE)</label>
+      <input id="pinInput" type="password" maxlength="16" placeholder="e.g. 1234" />
+    </div>
+    <div id="loginErr" style="color:#f87171;font-size:8px;margin-bottom:8px;"></div>
     <div class="row">
       <label>CHOOSE CLASS</label>
       <select id="classSelect">
@@ -237,7 +238,7 @@
   </div>
 </div>
 
-<!-- MERCHANT WHISKERS NPC MODAL (UPGRADES, FORGE & YARN) -->
+<!-- MERCHANT WHISKERS NPC MODAL -->
 <div class="modalOverlay" id="merchantModal">
   <div class="npcWindow">
     <div class="mcHeader">
@@ -323,7 +324,6 @@
   <div class="skillSlot ready"><b>I</b><br>Bag</div>
 </div>
 
-<!-- MOBILE TOUCH CONTROLS -->
 <div id="mobileControls">
   <div class="joyBase" id="moveBase"><div class="joyKnob" id="moveKnob"></div></div>
   <div class="joyBase" id="aimBase"><div class="joyKnob" id="aimKnob"></div></div>
