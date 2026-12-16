@@ -27,6 +27,13 @@ const TICK_RATE = 30;
 const DT = 1 / TICK_RATE;
 
 const CLASSES = {
+  chonk: {
+    name: 'Glass Cannon Chonk (Extreme DMG / 45 HP)',
+    hp: 45, speed: 325, dmg: 68,
+    primaryCd: 0.32, secondaryCd: 2.0, ultCd: 8.5,
+    projSpeed: 580, projLife: 0.65,
+    color: '#94a3b8'
+  },
   tabby: {
     name: 'Ninja Tabby (Poison)',
     hp: 130, speed: 315, dmg: 17,
@@ -34,17 +41,10 @@ const CLASSES = {
     projSpeed: 840, projLife: 0.65,
     color: '#f59e0b'
   },
-  chonk: {
-    name: 'Tank Chonk (Berserk)',
-    hp: 240, speed: 235, dmg: 25,
-    primaryCd: 0.42, secondaryCd: 2.3, ultCd: 9.0,
-    projSpeed: 410, projLife: 0.48,
-    color: '#94a3b8'
-  },
   calico: {
     name: 'Arcane Calico (Mage/Heal)',
     hp: 145, speed: 280, dmg: 18,
-    primaryCd: 0.30, secondaryCd: 2.1, ultCd: 8.0,
+    primaryCd: 0.30, secondaryCd: 2.0, ultCd: 8.0,
     projSpeed: 650, projLife: 1.35,
     color: '#fb7185'
   }
@@ -87,7 +87,7 @@ const UPGRADE_COSTS = {
 const RELIC_CONFIG = {
   lifesteal: { max: 5, cost: (lvl) => 2 + lvl * 2 },
   cdr:       { max: 7, cost: (lvl) => 2 + lvl * 2 },
-  multishot: { max: 2, cost: (lvl) => 6 + lvl * 8 },
+  multishot: { max: 3, cost: (lvl) => 6 + lvl * 7 },
   greed:     { max: 10, cost: (lvl) => 1 + lvl * 2 }
 };
 
@@ -252,7 +252,7 @@ function getOrCreateProfile(requestedName, pin, catClass) {
     saves[key] = {
       name: cleanName,
       pinHash: hashed,
-      catClass: CLASSES[catClass] ? catClass : 'tabby',
+      catClass: CLASSES[catClass] ? catClass : 'chonk',
       purrs: 100,
       lifetimePurrs: 100,
       goldenYarn: 0,
@@ -442,14 +442,13 @@ io.on('connection', (socket) => {
         }
       });
     } else if (p.catClass === 'chonk') {
-      p.hp = Math.min(p.maxHp, p.hp + Math.floor(p.maxHp * 0.25));
-      combatEvents.push({ type: 'ring', x: p.x, y: p.y, radius: 220, color: '#94a3b8' });
-      for (let i = 0; i < 12; i++) {
-        const a = (Math.PI * 2 * i) / 12;
+      combatEvents.push({ type: 'ring', x: p.x, y: p.y, radius: 240, color: '#f87171' });
+      for (let i = 0; i < 14; i++) {
+        const a = (Math.PI * 2 * i) / 14;
         spawnProj({
           ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'shockwave',
-          x: p.x, y: p.y, vx: Math.cos(a) * 440, vy: Math.sin(a) * 440,
-          radius: 12, dmg: Math.floor(dmg * 1.15), life: 0.5, color: '#cbd5e1', pierce: true
+          x: p.x, y: p.y, vx: Math.cos(a) * 540, vy: Math.sin(a) * 540,
+          radius: 13, dmg: Math.floor(dmg * 1.35), life: 0.55, color: '#fca5a5', pierce: true
         });
       }
     } else {
@@ -821,7 +820,7 @@ setInterval(() => {
             x: p.x + Math.cos(a) * 26, y: p.y + Math.sin(a) * 26,
             vx: Math.cos(a) * cls.projSpeed, vy: Math.sin(a) * cls.projSpeed,
             radius: 17, dmg: Math.floor(dmg * 1.3), life: cls.projLife,
-            color: hasBurnWep ? '#fb923c' : '#cbd5e1', pierce: true, burn: hasBurnWep
+            color: hasBurnWep ? '#fb923c' : '#f87171', pierce: true, burn: hasBurnWep
           });
         } else {
           spawnProj({
@@ -853,29 +852,24 @@ setInterval(() => {
         spawnProj({
           ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'yarn',
           x: p.x + Math.cos(p.angle) * 30, y: p.y + Math.sin(p.angle) * 30,
-          vx: Math.cos(p.angle) * 340, vy: Math.sin(p.angle) * 340,
-          radius: 23, dmg: Math.floor(dmg * 2.2), life: 1.15, color: '#64748b', pierce: true, burn: hasBurnWep
+          vx: Math.cos(p.angle) * 410, vy: Math.sin(p.angle) * 410,
+          radius: 25, dmg: Math.floor(dmg * 2.8), life: 1.2, color: '#ef4444', pierce: true, burn: hasBurnWep
         });
       } else {
-        combatEvents.push({ type: 'burst', x: p.x, y: p.y, color: hasAstraea ? '#818cf8' : '#c084fc' });
-        p.x = Math.max(40, Math.min(WORLD_SIZE - 40, p.x + Math.cos(p.angle) * 215));
-        p.y = Math.max(40, Math.min(WORLD_SIZE - 40, p.y + Math.sin(p.angle) * 215));
-        combatEvents.push({ type: 'ring', x: p.x, y: p.y, radius: 140, color: hasAstraea ? '#fde047' : '#e879f9' });
-
-        if (hasAstraea) {
-          p.hp = Math.min(p.maxHp, p.hp + Math.floor(p.maxHp * 0.12));
+        // Arcane Calico: OG 5-shot Magic Fan Volley
+        for (let s = -2; s <= 2; s++) {
+          const a = p.angle + s * 0.16;
+          spawnProj({
+            ownerId: p.id, party: p.party, pvp: p.pvp, kind: 'orb',
+            x: p.x + Math.cos(a) * 24, y: p.y + Math.sin(a) * 24,
+            vx: Math.cos(a) * 720, vy: Math.sin(a) * 720,
+            radius: hasAstraea ? 11 : 9,
+            dmg: Math.floor(dmg * 0.85),
+            life: 1.25,
+            color: hasAstraea ? '#818cf8' : '#e879f9',
+            burn: hasBurnWep
+          });
         }
-
-        bosses.forEach((b) => {
-          if (b.hp > 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.radius + 140) {
-            damageBoss(b, p, Math.floor(dmg * (hasAstraea ? 2.1 : 1.7)));
-          }
-        });
-        mobs.forEach((m) => {
-          if (m.hp > 0 && Math.hypot(m.x - p.x, m.y - p.y) < 145) {
-            damageMob(m, p, Math.floor(dmg * (hasAstraea ? 2.1 : 1.7)));
-          }
-        });
       }
     }
   });
@@ -1255,7 +1249,6 @@ setInterval(() => {
 function damageBoss(b, attacker, rawDmg, hx = b.x, hy = b.y, applyPoison = false, applyBurn = false) {
   const prof = saves[attacker.token];
 
-  // Must stand inside the boss arena to deal damage
   if (Math.hypot(attacker.x - b.homeX, attacker.y - b.homeY) > b.arenaRadius) {
     combatEvents.push({ type: 'dmg', x: hx, y: hy, val: `LEASHED!`, color: '#94a3b8' });
     return;
@@ -1378,4 +1371,4 @@ function respawnAtHub(p) {
 }
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Purr-fect Brawl v7 running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Purr-fect Brawl v9 running on port ${PORT}`));
