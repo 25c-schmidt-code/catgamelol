@@ -50,25 +50,20 @@ const CLASSES = {
   }
 };
 
-// Minecraft-Style Gear, Pets, Materials & Boss Checkpoint Keys
 const ITEMS = {
-  // Helmets
   stray_hood:     { id: 'stray_hood',     slot: 'helmet', icon: '🧢', name: 'Stray Hood',        dmg: 2,  hp: 20,  speed: 5,   desc: 'Basic alley headgear.' },
   astral_goggles: { id: 'astral_goggles', slot: 'helmet', icon: '🥽', name: 'Starlight Visor',   dmg: 15, hp: 55,  speed: 10,  desc: 'Sharpens aim & crit focus.' },
   abyssal_crown:  { id: 'abyssal_crown',  slot: 'helmet', icon: '👑', name: 'Abyssal Horn Helm', dmg: 40, hp: 145, speed: -35, desc: 'Heavy endgame war helm.' },
 
-  // Weapons
   alley_dagger:      { id: 'alley_dagger',      slot: 'weapon', icon: '🔪', name: 'Alley Dagger',      dmg: 3,  hp: 0,  speed: 0,  desc: 'Rusty starter blade.' },
   shadow_fang:       { id: 'shadow_fang',       slot: 'weapon', icon: '🗡️', name: 'Shadow Fang',       dmg: 18, hp: 20, speed: 15, desc: 'Forged from Raccoon Scrap.' },
   hellfire_cleaver:  { id: 'hellfire_cleaver',  slot: 'weapon', icon: '🔥', name: 'Hellfire Cleaver',  dmg: 30, hp: 45, speed: 10, burn: true, desc: 'Inflicts burning DoT.' },
   starlight_astraea: { id: 'starlight_astraea', slot: 'weapon', icon: '🌌', name: 'Starlight Astraea', dmg: 38, hp: 85, speed: 20, desc: 'Galaxy blade + Yellow Eye.' },
 
-  // Pets
   black_cat_pet:  { id: 'black_cat_pet',  slot: 'pet', icon: '🐈‍⬛', name: 'Shadow Cat Pet',     dmg: 12, hp: 40,  speed: 25, desc: 'Loyal companion.' },
   phoenix_pet:    { id: 'phoenix_pet',    slot: 'pet', icon: '🦅', name: 'Inferno Phoenix',     dmg: 28, hp: 95,  speed: 18, desc: 'Blazing raid companion.' },
   griffin_pet:    { id: 'griffin_pet',    slot: 'pet', icon: '🦁', name: 'Mythic Sun-Griffin',  dmg: 34, hp: 115, speed: 22, desc: 'Dug from Sun Burrows.' },
 
-  // Stackable Materials & Checkpoint Keys
   raccoon_scrap:  { id: 'raccoon_scrap',  slot: 'mat', icon: '⚙️', name: 'Raccoon Scrap',     stackable: true, desc: 'Dropped by Alley King Raccoon.' },
   robovac_key:    { id: 'robovac_key',    slot: 'mat', icon: '🔑', name: 'Robo-Vac Keycard',  stackable: true, desc: 'Checkpoint 1 Key: Unlocks Tier 2 Boss.' },
   vacuum_core:    { id: 'vacuum_core',    slot: 'mat', icon: '🔋', name: 'Vacuum Core',       stackable: true, desc: 'Dropped by Robo-Vac 9000.' },
@@ -77,7 +72,6 @@ const ITEMS = {
   chimera_book:   { id: 'chimera_book',   slot: 'mat', icon: '📖', name: 'Chimera I Book',    stackable: true, desc: 'Click to enchant weapon (+50% pet stats).' }
 };
 
-// Hub NPCs
 const NPCS = [
   { id: 'merchant', name: 'MERCHANT WHISKERS', role: 'UPGRADES & FORGE [E]', x: 1895, y: 2300, color: '#fbbf24' },
   { id: 'slayer',   name: 'SLAYER MASTER ONYX', role: 'SLAYER QUESTS [E]',   x: 2105, y: 2300, color: '#c084fc' }
@@ -106,14 +100,14 @@ const burrows = [];
 let projIdCounter = 1;
 let mobIdCounter = 1;
 
-// --- BOSSES (GRINDY CHECKPOINTS) ---
+// --- BOSSES WITH ARENA LEASH ZONES ---
 const bosses = [
   {
     id: 'raccoon',
     tier: 1,
     name: 'ALLEY KING RACCOON',
     reqKey: null,
-    x: 2000, y: 3350, homeX: 2000, homeY: 3350,
+    x: 2000, y: 3350, homeX: 2000, homeY: 3350, arenaRadius: 520,
     radius: 52,
     hp: 9500, maxHp: 9500,
     reward: 520, yarnReward: 1,
@@ -127,7 +121,7 @@ const bosses = [
     name: 'ROBO-VAC 9000',
     reqKey: 'robovac_key',
     reqKeyName: 'Robo-Vac Keycard (Drop from Raccoon Boss)',
-    x: 800, y: 800, homeX: 800, homeY: 800,
+    x: 800, y: 800, homeX: 800, homeY: 800, arenaRadius: 620,
     radius: 58,
     hp: 25000, maxHp: 25000,
     reward: 1450, yarnReward: 3,
@@ -141,7 +135,7 @@ const bosses = [
     name: 'APEX MEGA CUCUMBER',
     reqKey: 'cucumber_pass',
     reqKeyName: 'Bio-Lab Keycard (Drop from Robo-Vac 9000)',
-    x: 3200, y: 800, homeX: 3200, homeY: 800,
+    x: 3200, y: 800, homeX: 3200, homeY: 800, arenaRadius: 720,
     radius: 76,
     hp: 125000, maxHp: 125000,
     reward: 5200, yarnReward: 10,
@@ -169,6 +163,19 @@ function resetCucumberMechanics(b) {
   ];
   b.laserPylon = { x: 3200, y: 420, charged: 0 };
   b.crusher = { x: 3200, y: 1150, hp: 3, active: false };
+}
+
+function resetBossFull(b) {
+  b.hp = b.maxHp;
+  b.x = b.homeX;
+  b.y = b.homeY;
+  b.damageContributors = {};
+  b.suctionActive = false;
+  b.stunTimer = 0;
+  b.poisonTimer = 0;
+  b.burnTimer = 0;
+  b.patternIdx = 0;
+  if (b.id === 'cucumber') resetCucumberMechanics(b);
 }
 
 function spawnSlayerMob() {
@@ -212,7 +219,6 @@ function spawnBurrow() {
 for (let i = 0; i < 5; i++) spawnBurrow();
 setInterval(spawnBurrow, 12000);
 
-// Inventory Helper Functions (Minecraft-style stackable bag)
 function giveItem(prof, itemId, count = 1) {
   if (!prof.bag) prof.bag = {};
   const it = ITEMS[itemId];
@@ -233,12 +239,19 @@ function consumeItem(prof, itemId, count = 1) {
   return true;
 }
 
-function getOrCreateProfile(token, requestedName, catClass) {
-  if (!token || !saves[token]) {
-    const newToken = token && token.length >= 16 ? token : crypto.randomBytes(16).toString('hex');
-    saves[newToken] = {
-      token: newToken,
-      name: (requestedName || 'StrayCat').slice(0, 14),
+function hashPin(pin) {
+  return crypto.createHash('sha256').update(String(pin || '0000')).digest('hex');
+}
+
+function getOrCreateProfile(requestedName, pin, catClass) {
+  const cleanName = (requestedName || 'StrayCat').trim().slice(0, 14);
+  const key = cleanName.toLowerCase();
+  const hashed = hashPin(pin);
+
+  if (!saves[key]) {
+    saves[key] = {
+      name: cleanName,
+      pinHash: hashed,
       catClass: CLASSES[catClass] ? catClass : 'tabby',
       purrs: 100,
       lifetimePurrs: 100,
@@ -256,14 +269,18 @@ function getOrCreateProfile(token, requestedName, catClass) {
       activeQuest: null,
       lastSeen: Date.now()
     };
-    return saves[newToken];
+    persistSaves();
+    return { ok: true, prof: saves[key] };
   }
-  const prof = saves[token];
+
+  const prof = saves[key];
+  if (prof.pinHash && prof.pinHash !== hashed) {
+    return { ok: false, error: 'Hibas titkos PIN kod ehhez a nevhez!' };
+  }
+  if (!prof.pinHash) prof.pinHash = hashed;
+
   if (!prof.relics) prof.relics = { lifesteal: 0, cdr: 0, multishot: 0, greed: 0 };
-  if (!prof.bag) {
-    prof.bag = { stray_hood: 1, alley_dagger: 1, black_cat_pet: 1 };
-    if (Array.isArray(prof.inventory)) prof.inventory.forEach((id) => { prof.bag[id] = 1; });
-  }
+  if (!prof.bag) prof.bag = { stray_hood: 1, alley_dagger: 1, black_cat_pet: 1 };
   if (!prof.equipped) prof.equipped = { helmet: 'stray_hood', weapon: 'alley_dagger', pet: 'black_cat_pet' };
   if (typeof prof.chimeraLevel !== 'number') prof.chimeraLevel = 0;
   if (!prof.slayers) {
@@ -279,10 +296,11 @@ function getOrCreateProfile(token, requestedName, catClass) {
     prof.purrs += offlineGain;
     prof.lifetimePurrs += offlineGain;
   }
-  if (requestedName) prof.name = requestedName.slice(0, 14);
+
+  prof.name = cleanName;
   if (CLASSES[catClass]) prof.catClass = catClass;
   prof.lastSeen = Date.now();
-  return prof;
+  return { ok: true, prof };
 }
 
 function getGearStats(prof) {
@@ -329,13 +347,27 @@ function spawnProj(opts) {
 
 // --- SOCKET CONNECTIONS ---
 io.on('connection', (socket) => {
-  socket.on('join', ({ token, name, catClass, partyCode }) => {
-    const prof = getOrCreateProfile(token, name, catClass);
+  socket.on('join', ({ name, pin, catClass, partyCode }) => {
+    const res = getOrCreateProfile(name, pin, catClass);
+    if (!res.ok) {
+      socket.emit('joinError', res.error);
+      return;
+    }
+    const prof = res.prof;
+    const accountKey = prof.name.toLowerCase();
     const maxHp = getPlayerMaxHp(prof);
+
+    Object.values(players).forEach((existing) => {
+      if (existing.token === accountKey) {
+        const oldSock = io.sockets.sockets.get(existing.id);
+        if (oldSock) oldSock.disconnect();
+        delete players[existing.id];
+      }
+    });
 
     players[socket.id] = {
       id: socket.id,
-      token: prof.token,
+      token: accountKey,
       name: prof.name,
       catClass: prof.catClass,
       x: 2000 + (Math.random() * 140 - 70),
@@ -355,7 +387,6 @@ io.on('connection', (socket) => {
 
     socket.emit('joined', {
       id: socket.id,
-      token: prof.token,
       profile: prof,
       items: ITEMS,
       npcs: NPCS,
@@ -434,13 +465,11 @@ io.on('connection', (socket) => {
     }
   });
 
-  // INTERACT (E / F) — Talk to Hub NPCs, Dig Sun Burrows, or Grab Raid Crystals
   socket.on('interact', () => {
     const p = players[socket.id];
     if (!p) return;
     const prof = saves[p.token];
 
-    // 1. Check Hub NPCs first
     for (const npc of NPCS) {
       if (Math.hypot(p.x - npc.x, p.y - npc.y) < 70) {
         socket.emit('openNpc', npc.id);
@@ -448,7 +477,6 @@ io.on('connection', (socket) => {
       }
     }
 
-    // 2. Check Sun Burrows
     for (let i = burrows.length - 1; i >= 0; i--) {
       const b = burrows[i];
       if (Math.hypot(p.x - b.x, p.y - b.y) < 55) {
@@ -471,7 +499,6 @@ io.on('connection', (socket) => {
       }
     }
 
-    // 3. Check Cucumber Raid Crystals
     const cuc = bosses.find((b) => b.id === 'cucumber');
     if (cuc && cuc.hp > 0 && cuc.phase === 1 && !p.carryingCrystal) {
       for (const c of cuc.crystals) {
@@ -485,13 +512,11 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Start or Claim Slayer Quest from Slayer Master Onyx
   socket.on('slayerQuestAction', (slayerType) => {
     const p = players[socket.id];
     if (!p || !['shadow', 'inferno'].includes(slayerType)) return;
     const prof = saves[p.token];
 
-    // Claim completed quest
     if (prof.activeQuest && prof.activeQuest.kills >= prof.activeQuest.goal) {
       const q = prof.activeQuest;
       const purrReward = Math.floor(q.purrReward * getGreedMult(prof));
@@ -513,7 +538,6 @@ io.on('connection', (socket) => {
       return;
     }
 
-    // Start new quest if none active
     if (!prof.activeQuest) {
       const lvl = prof.slayers[slayerType].level;
       const goal = 4 + lvl;
@@ -530,7 +554,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Use/Equip Item from Minecraft Inventory Grid
   socket.on('useBagItem', (itemId) => {
     const p = players[socket.id];
     const item = ITEMS[itemId];
@@ -556,7 +579,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Forge Gear using Purrs + Boss Checkpoint Materials + Slayer Levels
   socket.on('craftItem', (itemId) => {
     const p = players[socket.id];
     if (!p) return;
@@ -921,17 +943,25 @@ setInterval(() => {
     }
   }
 
-  // Bosses
+  // Bosses & Arena Leash Reset
   bosses.forEach((b) => {
     if (b.hp <= 0) {
       b.respawnTimer -= DT;
       if (b.respawnTimer <= 0) {
-        b.hp = b.maxHp;
-        b.x = b.homeX; b.y = b.homeY;
-        b.damageContributors = {};
-        b.suctionActive = false;
-        if (b.id === 'cucumber') resetCucumberMechanics(b);
+        resetBossFull(b);
       }
+      return;
+    }
+
+    const distFromHome = Math.hypot(b.x - b.homeX, b.y - b.homeY);
+    const playersInArena = Object.values(players).filter(
+      (p) => Math.hypot(p.x - b.homeX, p.y - b.homeY) <= b.arenaRadius
+    );
+
+    if (distFromHome > b.arenaRadius || (b.hp < b.maxHp && playersInArena.length === 0)) {
+      combatEvents.push({ type: 'burst', x: b.x, y: b.y, color: '#ef4444' });
+      resetBossFull(b);
+      combatEvents.push({ type: 'ring', x: b.homeX, y: b.homeY, radius: 120, color: '#fbbf24' });
       return;
     }
 
@@ -977,9 +1007,8 @@ setInterval(() => {
       }
     }
 
-    const nearbyPlayers = Object.values(players).filter((p) => Math.hypot(p.x - b.x, p.y - b.y) < 820);
-    let target = null, bestDist = 820;
-    nearbyPlayers.forEach((p) => {
+    let target = null, bestDist = b.arenaRadius;
+    playersInArena.forEach((p) => {
       const d = Math.hypot(p.x - b.x, p.y - b.y);
       if (d < bestDist) { bestDist = d; target = p; }
     });
@@ -997,7 +1026,7 @@ setInterval(() => {
 
       if (b.id === 'robovac' && b.patternIdx === 2) {
         b.suctionActive = true;
-        nearbyPlayers.forEach((p) => {
+        playersInArena.forEach((p) => {
           if (p.dashTime <= 0) {
             const pullA = Math.atan2(b.y - p.y, b.x - p.x);
             p.x += Math.cos(pullA) * 145 * DT;
@@ -1049,7 +1078,7 @@ setInterval(() => {
         } else if (b.id === 'cucumber') {
           b.attackTimer = enraged ? 1.05 : 1.45;
           if (b.patternIdx === 0) {
-            nearbyPlayers.forEach((pl) => {
+            playersInArena.forEach((pl) => {
               telegraphs.push({ shape: 'circle', x: pl.x, y: pl.y, radius: 115, timer: 1.0, maxTimer: 1.0, dmg: 75, slow: true });
             });
           } else if (b.patternIdx === 1) {
@@ -1072,8 +1101,12 @@ setInterval(() => {
               });
             }
           } else {
-            b.x = target.x + (Math.random() * 80 - 40);
-            b.y = target.y + (Math.random() * 80 - 40);
+            const nextX = target.x + (Math.random() * 80 - 40);
+            const nextY = target.y + (Math.random() * 80 - 40);
+            if (Math.hypot(nextX - b.homeX, nextY - b.homeY) < b.arenaRadius - 60) {
+              b.x = nextX;
+              b.y = nextY;
+            }
             telegraphs.push({ shape: 'circle', x: b.x, y: b.y, radius: 150, timer: 0.85, maxTimer: 0.85, dmg: 90, slow: true });
           }
         }
@@ -1192,6 +1225,7 @@ setInterval(() => {
     }),
     bosses: bosses.map((b) => ({
       id: b.id, tier: b.tier, name: b.name, x: Math.round(b.x), y: Math.round(b.y),
+      homeX: b.homeX, homeY: b.homeY, arenaRadius: b.arenaRadius,
       hp: b.hp, maxHp: b.maxHp, radius: b.radius, respawn: Math.ceil(b.respawnTimer),
       suction: !!b.suctionActive,
       shielded: !!b.shielded,
@@ -1221,7 +1255,12 @@ setInterval(() => {
 function damageBoss(b, attacker, rawDmg, hx = b.x, hy = b.y, applyPoison = false, applyBurn = false) {
   const prof = saves[attacker.token];
 
-  // Checkpoint Lock Check: Must hold previous boss keycard to harm higher-tier bosses
+  // Must stand inside the boss arena to deal damage
+  if (Math.hypot(attacker.x - b.homeX, attacker.y - b.homeY) > b.arenaRadius) {
+    combatEvents.push({ type: 'dmg', x: hx, y: hy, val: `LEASHED!`, color: '#94a3b8' });
+    return;
+  }
+
   if (b.reqKey && (!prof || !hasItem(prof, b.reqKey))) {
     combatEvents.push({ type: 'dmg', x: hx, y: hy, val: `🔒 LOCKED!`, color: '#f87171' });
     if (attacker.warnCd <= 0) {
@@ -1269,7 +1308,6 @@ function damageBoss(b, attacker, rawDmg, hx = b.x, hy = b.y, applyPoison = false
         kProf.lifetimePurrs += purrGain;
         kProf.goldenYarn += b.yarnReward;
 
-        // Checkpoint Material & Key Drops
         let dropText = '';
         if (b.id === 'raccoon') {
           giveItem(kProf, 'raccoon_scrap', 1);
@@ -1304,7 +1342,6 @@ function damageMob(m, attacker, rawDmg) {
       prof.purrs += purrGain;
       prof.lifetimePurrs += purrGain;
 
-      // Update Active Slayer Quest Progress
       if (prof.activeQuest && prof.activeQuest.type === m.slayerType && prof.activeQuest.kills < prof.activeQuest.goal) {
         prof.activeQuest.kills += 1;
         if (prof.activeQuest.kills === prof.activeQuest.goal) {
@@ -1341,4 +1378,4 @@ function respawnAtHub(p) {
 }
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Purr-fect Brawl v6 running on port ${PORT}`));
+server.listen(PORT, () => console.log(`Purr-fect Brawl v7 running on port ${PORT}`));
