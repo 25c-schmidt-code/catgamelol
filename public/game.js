@@ -21,8 +21,6 @@ const particles = [];
 const floatingTexts = [];
 const shockRings = [];
 
-let saveToken = localStorage.getItem('purrfect_brawl_token') || '';
-
 // Modal Controls
 const bagModal = document.getElementById('bagModal');
 const merchantModal = document.getElementById('merchantModal');
@@ -56,18 +54,25 @@ tabs.forEach((t) => {
 
 document.getElementById('playBtn').onclick = () => {
   const name = document.getElementById('nameInput').value.trim() || 'StrayCat';
+  const pin = document.getElementById('pinInput').value.trim();
+  if (!pin) {
+    document.getElementById('loginErr').textContent = 'Adj meg egy titkos PIN kodot!';
+    return;
+  }
   const catClass = document.getElementById('classSelect').value;
   const partyCode = document.getElementById('partyInput').value.trim();
-  socket.emit('join', { token: saveToken, name, catClass, partyCode });
+  socket.emit('join', { name, pin, catClass, partyCode });
 };
+
+socket.on('joinError', (msg) => {
+  document.getElementById('loginErr').textContent = msg;
+});
 
 socket.on('joined', (data) => {
   myId = data.id;
   worldSize = data.worldSize;
   itemCatalog = data.items || {};
   npcs = data.npcs || [];
-  saveToken = data.token;
-  localStorage.setItem('purrfect_brawl_token', saveToken);
   document.getElementById('loginModal').style.display = 'none';
   document.getElementById('partyHud').value = document.getElementById('partyInput').value.toUpperCase();
   updateHud(data);
@@ -95,7 +100,6 @@ function updateHud({ profile, costs, relicCosts, pps }) {
     document.getElementById('infLvl').textContent = profile.slayers.inferno.level;
   }
 
-  // Active Quest HUD Tracker
   const qTracker = document.getElementById('questTracker');
   if (profile.activeQuest) {
     const q = profile.activeQuest;
@@ -109,7 +113,6 @@ function updateHud({ profile, costs, relicCosts, pps }) {
     qTracker.style.display = 'none';
   }
 
-  // Update Slayer Master Onyx Modal
   const slayerBody = document.getElementById('slayerNpcBody');
   if (profile.activeQuest) {
     const q = profile.activeQuest;
@@ -140,7 +143,6 @@ function updateHud({ profile, costs, relicCosts, pps }) {
     document.getElementById('startInfQuest').onclick = () => socket.emit('slayerQuestAction', 'inferno');
   }
 
-  // Merchant Upgrades
   document.getElementById('lvlShrine').textContent = profile.upgrades.shrine;
   document.getElementById('costShrine').textContent = costs.shrine.toLocaleString();
   document.getElementById('lvlDmg').textContent = profile.upgrades.dmg;
@@ -162,7 +164,6 @@ function updateHud({ profile, costs, relicCosts, pps }) {
     document.getElementById('costGreed').textContent = relicCosts.greed;
   }
 
-  // Render Minecraft 16-Slot Bag Grid + Equipped Slots
   document.getElementById('chimeraLvl').textContent = profile.chimeraLevel || 0;
   if (profile.equipped) {
     document.getElementById('eqHelmetIcon').textContent = itemCatalog[profile.equipped.helmet]?.icon || '🧢';
@@ -202,7 +203,6 @@ function updateHud({ profile, costs, relicCosts, pps }) {
   }
 }
 
-// Merchant Bindings
 document.getElementById('upgShrine').onclick = () => socket.emit('buyUpgrade', 'shrine');
 document.getElementById('upgDmg').onclick = () => socket.emit('buyUpgrade', 'dmg');
 document.getElementById('upgHp').onclick = () => socket.emit('buyUpgrade', 'hp');
@@ -429,19 +429,16 @@ function drawNpc(npc, time) {
   ctx.save();
   ctx.translate(npc.x, npc.y);
 
-  // Interaction Ring
   ctx.strokeStyle = npc.color;
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
 
-  // NPC Cat Sprite
   ctx.translate(0, bob);
   ctx.fillStyle = npc.id === 'merchant' ? '#d97706' : '#312e81';
   ctx.fillRect(-16, -15, 32, 29);
   ctx.fillRect(-15, -22, 9, 9);
   ctx.fillRect(6, -22, 9, 9);
 
-  // Hat / Hood
   ctx.fillStyle = npc.color;
   ctx.fillRect(-18, -24, 36, 7);
 
@@ -596,9 +593,21 @@ function drawAnimatedCat(p, isMe, myParty, time) {
 }
 
 function drawBoss(b, time) {
+  // Boss Arena Leash Circle
+  if (b.arenaRadius && b.homeX) {
+    ctx.save();
+    ctx.strokeStyle = b.hp < b.maxHp ? 'rgba(239, 68, 68, 0.55)' : 'rgba(251, 191, 36, 0.25)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([16, 12]);
+    ctx.beginPath();
+    ctx.arc(b.homeX, b.homeY, b.arenaRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (b.hp <= 0) {
     ctx.fillStyle = '#94a3b8'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center';
-    ctx.fillText(`[T${b.tier}] ${b.name} respawns in ${b.respawn}s`, b.x, b.y);
+    ctx.fillText(`[CP ${b.tier}] ${b.name} respawns in ${b.respawn}s`, b.x, b.y);
     return;
   }
 
@@ -740,14 +749,12 @@ function render(now) {
 
   ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8; ctx.strokeRect(0, 0, worldSize, worldSize);
 
-  // Safe Sanctuary Hub
   ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
   ctx.fillRect(1830, 2220, 340, 220);
   ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(1830, 2220, 340, 220);
   ctx.fillStyle = '#7dd3fc'; ctx.font = '9px "Press Start 2P"'; ctx.textAlign = 'center';
   ctx.fillText('SAFE SANCTUARY HUB', 2000, 2245);
 
-  // Draw Hub NPCs
   npcs.forEach((npc) => drawNpc(npc, time));
 
   (state.burrows || []).forEach((br) => {
