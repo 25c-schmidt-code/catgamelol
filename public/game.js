@@ -593,7 +593,6 @@ function drawAnimatedCat(p, isMe, myParty, time) {
 }
 
 function drawBoss(b, time) {
-  // Boss Arena Leash Circle
   if (b.arenaRadius && b.homeX) {
     ctx.save();
     ctx.strokeStyle = b.hp < b.maxHp ? 'rgba(239, 68, 68, 0.55)' : 'rgba(251, 191, 36, 0.25)';
